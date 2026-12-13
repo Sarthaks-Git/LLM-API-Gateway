@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>M0 · Project Skeleton · LLM API Gateway</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+  :root {
+    --ink: #1d2433; --muted: #5b6475; --line: #d9dee7; --soft: #f4f6fa;
+    --accent: #2457c5; --accent-soft: #e8eefc; --new: #d9480f; --new-soft: #fff1e8;
+    --ok: #2b8a3e; --ok-soft: #e9f7ec; --bad: #c92a2a; --bad-soft: #fdecec;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Inter, Arial, sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.55; margin: 0; background: #fff; }
+  h1 { font-size: 26pt; margin: 0 0 6px; letter-spacing: -0.5px; }
+  h2 { font-size: 16pt; margin: 26px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--accent); color: var(--accent); break-after: avoid; }
+  h3 { font-size: 12.5pt; margin: 18px 0 6px; break-after: avoid; }
+  h4 { font-size: 10.5pt; margin: 12px 0 4px; break-after: avoid; }
+  p { margin: 6px 0; }
+  ul, ol { margin: 6px 0; padding-left: 20px; }
+  li { margin: 2px 0; }
+  a { color: var(--accent); text-decoration: none; word-break: break-all; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 9.3pt; background: var(--soft); padding: 1px 4px; border-radius: 3px; }
+  pre { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8pt; line-height: 1.45; background: #1e2330; color: #e6e9ef; padding: 10px 12px; border-radius: 6px; white-space: pre-wrap; break-inside: avoid; margin: 8px 0; }
+  pre .c { color: #8b95a7; } pre .k { color: #ff9e64; } pre .s { color: #9ece6a; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 9.6pt; break-inside: auto; }
+  th, td { border: 1px solid var(--line); padding: 5px 7px; vertical-align: top; text-align: left; }
+  th { background: var(--soft); }
+  tr { break-inside: avoid; }
+  .page-break { break-before: page; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+  .cover .tag { display: inline-block; background: var(--accent); color: #fff; padding: 3px 10px; border-radius: 99px; font-size: 9pt; font-weight: 600; letter-spacing: .5px; }
+  .cover .sub { font-size: 13pt; color: var(--muted); margin-top: 6px; }
+  .cover .box { margin-top: 26px; border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; background: var(--soft); }
+  .concept { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; padding: 10px 14px; margin: 12px 0; break-inside: avoid; }
+  .concept h3 { margin-top: 0; }
+  .watch { margin-top: 8px; font-size: 9.3pt; background: var(--accent-soft); border-radius: 4px; padding: 6px 9px; }
+  .watch b { color: var(--accent); }
+  .note { background: var(--new-soft); border-left: 4px solid var(--new); padding: 8px 12px; border-radius: 4px; margin: 10px 0; break-inside: avoid; }
+  .good { background: var(--ok-soft); border-left: 4px solid var(--ok); padding: 8px 12px; border-radius: 4px; margin: 10px 0; break-inside: avoid; }
+  .qa { border-bottom: 1px dashed var(--line); padding: 8px 0; break-inside: avoid; }
+  .qa .q { font-weight: 700; }
+  .qa .a { margin-top: 3px; }
+  figure { margin: 12px 0; text-align: center; break-inside: avoid; }
+  figcaption { font-size: 9pt; color: var(--muted); margin-top: 4px; }
+  svg text { font-family: "Segoe UI", Arial, sans-serif; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .check li { list-style: none; margin-left: -18px; }
+  .check li::before { content: "☐  "; color: var(--accent); }
+  .file { font-family: Consolas, monospace; font-weight: 700; color: var(--accent); }
+  .toc li { margin: 1px 0; }
+</style>
+</head>
+<body>
+
+<!-- ============================== COVER ============================== -->
+<section class="cover">
+  <div><span class="tag">MILESTONE 0 OF 10</span></div>
+  <h1>Project Skeleton</h1>
+  <div class="sub">LLM API Gateway: learning guide</div>
+  <div class="box">
+    <b>In this milestone we built</b> the foundation every later feature plugs into: a validated configuration, an Express app with a clean middleware pipeline, MongoDB and Redis connections that fail fast, liveness and readiness health checks, request IDs, one consistent error format, graceful shutdown, Docker Compose for local databases, and an automated test suite (14 tests).
+    <br><br>
+    <b>After reading you should be able to:</b>
+    <ul>
+      <li>Explain what an API gateway is and what ours will do.</li>
+      <li>Trace any request through the Express middleware chain.</li>
+      <li>Explain liveness vs readiness, fail-fast config and graceful shutdown in an interview.</li>
+      <li>Run the project, its tests, and break it on purpose to see each safety net work.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <b>Contents</b>
+    <ol class="toc">
+      <li>Where we are</li>
+      <li>Concepts (11 concepts, each with a video)</li>
+      <li>Architecture</li>
+      <li>Request flow, startup and shutdown</li>
+      <li>Code walkthrough (in reading order)</li>
+      <li>Decisions and trade-offs</li>
+      <li>Failure cases</li>
+      <li>Run it yourself</li>
+      <li>Interview Q&amp;A</li>
+      <li>Glossary and recap checklist</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================== 1. WHERE WE ARE ============================== -->
+<h2 class="page-break">1. Where we are</h2>
+<p>The finished gateway sits between <b>client apps</b> (a support bot, a doubt-solver app, your own DevTrack) and <b>LLM providers</b> (Gemini, Groq). Apps send every AI request to the gateway instead of calling providers directly. The gateway checks the app's key, enforces limits and budgets, picks a healthy provider, streams the answer back, and records usage and cost.</p>
+
+<figure>
+<svg viewBox="0 0 720 300" width="100%">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6475"/></marker>
+  </defs>
+  <!-- apps -->
+  <g font-size="12">
+    <rect x="10" y="40" width="120" height="44" rx="6" fill="#f4f6fa" stroke="#9aa3b2"/><text x="70" y="67" text-anchor="middle">Support bot</text>
+    <rect x="10" y="110" width="120" height="44" rx="6" fill="#f4f6fa" stroke="#9aa3b2"/><text x="70" y="137" text-anchor="middle">Doubt-solver app</text>
+    <rect x="10" y="180" width="120" height="44" rx="6" fill="#f4f6fa" stroke="#9aa3b2"/><text x="70" y="207" text-anchor="middle">DevTrack</text>
+  </g>
+  <text x="70" y="25" text-anchor="middle" font-size="11" fill="#5b6475">CLIENT APPS</text>
+  <!-- gateway -->
+  <rect x="200" y="20" width="300" height="225" rx="10" fill="#fff" stroke="#2457c5" stroke-width="2"/>
+  <text x="350" y="42" text-anchor="middle" font-weight="700" fill="#2457c5" font-size="13">LLM API Gateway</text>
+  <g font-size="10.5">
+    <rect x="215" y="55" width="130" height="28" rx="4" fill="#fff1e8" stroke="#d9480f" stroke-width="1.5"/><text x="280" y="73" text-anchor="middle" fill="#d9480f" font-weight="700">Express app (M0)</text>
+    <rect x="355" y="55" width="130" height="28" rx="4" fill="#fff1e8" stroke="#d9480f" stroke-width="1.5"/><text x="420" y="73" text-anchor="middle" fill="#d9480f" font-weight="700">Config + health (M0)</text>
+    <rect x="215" y="91" width="130" height="28" rx="4" fill="#f4f6fa" stroke="#9aa3b2"/><text x="280" y="109" text-anchor="middle">API keys (M1)</text>
+    <rect x="355" y="91" width="130" height="28" rx="4" fill="#f4f6fa" stroke="#9aa3b2"/><text x="420" y="109" text-anchor="middle">Provider adapters (M2)</text>
+    <rect x="215" y="127" width="130" height="28" rx="4" fill="#f4f6fa" stroke="#9aa3b2"/><text x="280" y="145" text-anchor="middle">Usage + cost (M3)</text>
+    <rect x="355" y="127" width="130" height="28" rx="4" fill="#f4f6fa" stroke="#9aa3b2"/><text x="420" y="145" text-anchor="middle">Streaming (M4)</text>
+    <rect x="215" y="163" width="130" height="28" rx="4" fill="#f4f6fa" stroke="#9aa3b2"/><text x="280" y="181" text-anchor="middle">Rate limits (M5)</text>
+    <rect x="355" y="163" width="130" height="28" rx="4" fill="#f4f6fa" stroke="#9aa3b2"/><text x="420" y="181" text-anchor="middle">Budgets (M6)</text>
+    <rect x="215" y="199" width="130" height="28" rx="4" fill="#f4f6fa" stroke="#9aa3b2"/><text x="280" y="217" text-anchor="middle">Failover (M7)</text>
+    <rect x="355" y="199" width="130" height="28" rx="4" fill="#f4f6fa" stroke="#9aa3b2"/><text x="420" y="217" text-anchor="middle">Cache (M10)</text>
+  </g>
+  <!-- providers -->
+  <text x="640" y="25" text-anchor="middle" font-size="11" fill="#5b6475">LLM PROVIDERS</text>
+  <rect x="580" y="60" width="120" height="44" rx="6" fill="#f4f6fa" stroke="#9aa3b2"/><text x="640" y="87" text-anchor="middle" font-size="12">Gemini</text>
+  <rect x="580" y="140" width="120" height="44" rx="6" fill="#f4f6fa" stroke="#9aa3b2"/><text x="640" y="167" text-anchor="middle" font-size="12">Groq</text>
+  <!-- stores -->
+  <rect x="235" y="262" width="110" height="32" rx="16" fill="#fff1e8" stroke="#d9480f" stroke-width="1.5"/><text x="290" y="283" text-anchor="middle" font-size="11" fill="#d9480f" font-weight="700">MongoDB</text>
+  <rect x="365" y="262" width="110" height="32" rx="16" fill="#fff1e8" stroke="#d9480f" stroke-width="1.5"/><text x="420" y="283" text-anchor="middle" font-size="11" fill="#d9480f" font-weight="700">Redis</text>
+  <!-- arrows -->
+  <g stroke="#5b6475" stroke-width="1.4" marker-end="url(#ar)" fill="none">
+    <path d="M130,62 L198,100"/><path d="M130,132 L198,132"/><path d="M130,202 L198,165"/>
+    <path d="M500,110 L578,85"/><path d="M500,150 L578,160"/>
+    <path d="M290,246 L290,260"/><path d="M420,246 L420,260"/>
+  </g>
+</svg>
+<figcaption>Figure 1: The finished system. <span style="color:#d9480f;font-weight:700">Orange</span> = built in M0. Grey = later milestones.</figcaption>
+</figure>
+
+<p><b>Why start with a "boring" skeleton?</b> Every later feature (keys, limits, streaming) is just another middleware or route plugged into this pipeline. If the foundation has a consistent error format, request IDs, validated config and clean shutdown, every later feature gets them for free. Interviewers also notice these details: they're what separates a tutorial project from production-minded code.</p>
+
+<!-- ============================== 2. CONCEPTS ============================== -->
+<h2 class="page-break">2. Concepts</h2>
+<p>Read these in order. Each builds on the previous one, and each ends with a video if you want a second explanation.</p>
+
+<div class="concept">
+<h3>2.1 API gateway</h3>
+<p>A <b>gateway</b> is a server that stands at the single entrance to a set of backend services. Instead of every client talking to every service directly, all traffic goes through one door, and that door handles the cross-cutting jobs every request needs: <b>authentication, rate limiting, routing, logging, monitoring</b>.</p>
+<p>Related terms you'll be asked to compare:</p>
+<ul>
+  <li><b>Reverse proxy:</b> forwards client requests to backend servers (e.g. Nginx). A gateway <i>is</i> a reverse proxy with extra business logic on top.</li>
+  <li><b>Load balancer:</b> spreads requests across many copies of the <i>same</i> service.</li>
+  <li><b>API gateway:</b> reverse proxy + auth + limits + routing to <i>different</i> services + analytics.</li>
+</ul>
+<p>Ours is an <b>LLM gateway</b>: the "backend services" are AI providers, and the extra logic is specific to LLMs (tokens, cost, streaming, provider failover).</p>
+<div class="watch"><b>▶ Watch:</b> ByteByteGo, "Reverse Proxy vs API Gateway vs Load Balancer": <a href="https://www.youtube.com/watch?v=RqfaTIWc3LQ">youtube.com/watch?v=RqfaTIWc3LQ</a><br>
+<b>▶ Also:</b> Java Brains, "What is API gateway really all about?": <a href="https://www.youtube.com/watch?v=1vjOv_f9L8I">youtube.com/watch?v=1vjOv_f9L8I</a></div>
+</div>
+
+<div class="concept">
+<h3>2.2 Node project setup and ES modules</h3>
+<p><code>package.json</code> is the project's ID card: name, scripts, dependencies. We set <code>"type": "module"</code>, which switches Node from the old CommonJS style (<code>require()</code> / <code>module.exports</code>) to standard <b>ES modules</b> (<code>import</code> / <code>export</code>), the same syntax you use in React.</p>
+<ul>
+  <li><b>dependencies:</b> needed to run (express, mongoose, ioredis, zod, dotenv).</li>
+  <li><b>devDependencies:</b> only needed while developing (vitest, supertest, nodemon).</li>
+  <li><b>scripts:</b> <code>npm run dev</code> (auto-restarts on save via nodemon), <code>npm start</code>, <code>npm test</code>, <code>npm run test:run</code>.</li>
+  <li><b>package-lock.json:</b> pins the exact version of every package, so everyone installs identical code.</li>
+</ul>
+<p>In ES modules, local imports must include the file extension: <code>import { createApp } from './app.js'</code>.</p>
+<div class="watch"><b>▶ Watch (Hindi, full backend series):</b> Chai aur Code, "Chai aur Javascript Backend" playlist: <a href="https://www.youtube.com/playlist?list=PLu71SKxNbfoBGh_8p_NS-ZAh6v7HhYqHW">youtube.com/playlist?list=PLu71SKxNbfoBGh_8p_NS-ZAh6v7HhYqHW</a></div>
+</div>
+
+<div class="concept">
+<h3>2.3 Environment variables and fail-fast configuration</h3>
+<p>Settings that change between your laptop and production (database URLs, ports, secrets) live in <b>environment variables</b>, not in code. Locally they come from a <code>.env</code> file (loaded by <code>dotenv</code>). In production the hosting platform sets them. <code>.env</code> is gitignored. <code>.env.example</code> is committed to document which variables exist.</p>
+<p><b>Problem:</b> <code>process.env</code> values are always strings or <code>undefined</code>. A typo like <code>MONGO_URl</code> silently gives <code>undefined</code>, and the app crashes much later, in the middle of a user's request, with a confusing error.</p>
+<p><b>Fix (fail fast):</b> validate everything <i>once at startup</i> with a <b>Zod schema</b>. If anything is missing or malformed, refuse to start and print exactly which variable is wrong. Zod also <b>coerces</b> types (the string <code>"3000"</code> becomes the number <code>3000</code>) and fills in <b>defaults</b>.</p>
+<figure>
+<svg viewBox="0 0 700 120" width="100%">
+  <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6475"/></marker></defs>
+  <rect x="10" y="35" width="130" height="50" rx="6" fill="#f4f6fa" stroke="#9aa3b2"/><text x="75" y="57" text-anchor="middle" font-size="11">.env / platform</text><text x="75" y="73" text-anchor="middle" font-size="10" fill="#5b6475">all strings</text>
+  <rect x="200" y="35" width="150" height="50" rx="6" fill="#e8eefc" stroke="#2457c5"/><text x="275" y="57" text-anchor="middle" font-size="11" font-weight="700">Zod schema</text><text x="275" y="73" text-anchor="middle" font-size="10" fill="#5b6475">validate · coerce · default</text>
+  <rect x="420" y="5" width="270" height="44" rx="6" fill="#e9f7ec" stroke="#2b8a3e"/><text x="555" y="25" text-anchor="middle" font-size="11" font-weight="700" fill="#2b8a3e">valid → frozen config object</text><text x="555" y="41" text-anchor="middle" font-size="10">{ PORT: 3000, MONGO_URI: "...", ... }</text>
+  <rect x="420" y="70" width="270" height="44" rx="6" fill="#fdecec" stroke="#c92a2a"/><text x="555" y="90" text-anchor="middle" font-size="11" font-weight="700" fill="#c92a2a">invalid → refuse to start</text><text x="555" y="106" text-anchor="middle" font-size="10">"MONGO_URI: must start with mongodb://"</text>
+  <g stroke="#5b6475" stroke-width="1.4" marker-end="url(#ar2)" fill="none"><path d="M140,60 L198,60"/><path d="M350,52 L418,30"/><path d="M350,68 L418,90"/></g>
+</svg>
+<figcaption>Figure 2: Config is validated once at boot. Bad config never reaches a user request.</figcaption>
+</figure>
+<div class="watch"><b>▶ Watch:</b> Matt Pocock, "You're typing process.env wrong": <a href="https://www.youtube.com/watch?v=q1im-hMlKhM">youtube.com/watch?v=q1im-hMlKhM</a><br>
+<b>▶ Hindi:</b> Thapa Technical, "Validate Environment Variables in Express.js Using Zod": <a href="https://www.youtube.com/watch?v=FkfNT_nCwHQ">youtube.com/watch?v=FkfNT_nCwHQ</a></div>
+</div>
+
+<div class="concept">
+<h3>2.4 Express middleware: the request pipeline</h3>
+<p>In Express, a request passes through a <b>chain of functions</b> registered with <code>app.use()</code>, in the order they were registered. Each <b>middleware</b> receives <code>(req, res, next)</code> and does one of three things:</p>
+<ol>
+  <li><b>Pass it on:</b> call <code>next()</code> (e.g. requestId adds an ID, then passes on).</li>
+  <li><b>Answer:</b> call <code>res.json()</code> and stop (e.g. the health route).</li>
+  <li><b>Fail:</b> call <code>next(err)</code> or <code>throw</code>. Express skips all normal middleware and jumps straight to the <b>error handler</b>.</li>
+</ol>
+<p>An <b>error handler</b> is just middleware with <b>four</b> parameters: <code>(err, req, res, next)</code>. Express recognises it by that count, so it must be registered <b>last</b>. In <b>Express 5</b> (what we use), errors thrown inside <code>async</code> handlers are caught automatically and sent to the error handler. In Express 4 you needed try/catch or a wrapper for that.</p>
+<figure>
+<svg viewBox="0 0 720 150" width="100%">
+  <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6475"/></marker>
+  <marker id="ar3r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c92a2a"/></marker></defs>
+  <text x="10" y="20" font-size="10.5" fill="#5b6475">REQUEST →</text>
+  <g font-size="10.5">
+    <rect x="10" y="30" width="105" height="44" rx="6" fill="#e8eefc" stroke="#2457c5"/><text x="62" y="50" text-anchor="middle" font-weight="700">requestId</text><text x="62" y="65" text-anchor="middle" fill="#5b6475">adds req.id</text>
+    <rect x="135" y="30" width="105" height="44" rx="6" fill="#e8eefc" stroke="#2457c5"/><text x="187" y="50" text-anchor="middle" font-weight="700">express.json</text><text x="187" y="65" text-anchor="middle" fill="#5b6475">parse body ≤1MB</text>
+    <rect x="260" y="30" width="105" height="44" rx="6" fill="#e8eefc" stroke="#2457c5"/><text x="312" y="50" text-anchor="middle" font-weight="700">healthRouter</text><text x="312" y="65" text-anchor="middle" fill="#5b6475">/health, /ready</text>
+    <rect x="385" y="30" width="105" height="44" rx="6" fill="#f4f6fa" stroke="#9aa3b2" stroke-dasharray="4 3"/><text x="437" y="50" text-anchor="middle">/admin, /v1</text><text x="437" y="65" text-anchor="middle" fill="#5b6475">(M1+)</text>
+    <rect x="510" y="30" width="90" height="44" rx="6" fill="#e8eefc" stroke="#2457c5"/><text x="555" y="50" text-anchor="middle" font-weight="700">notFound</text><text x="555" y="65" text-anchor="middle" fill="#5b6475">→ 404</text>
+    <rect x="620" y="30" width="95" height="44" rx="6" fill="#fdecec" stroke="#c92a2a"/><text x="667" y="50" text-anchor="middle" font-weight="700" fill="#c92a2a">errorHandler</text><text x="667" y="65" text-anchor="middle" fill="#5b6475">JSON error</text>
+  </g>
+  <g stroke="#5b6475" stroke-width="1.4" marker-end="url(#ar3)" fill="none"><path d="M115,52 L133,52"/><path d="M240,52 L258,52"/><path d="M365,52 L383,52"/><path d="M490,52 L508,52"/><path d="M600,52 L618,52"/></g>
+  <g stroke="#c92a2a" stroke-width="1.4" marker-end="url(#ar3r)" fill="none" stroke-dasharray="5 3">
+    <path d="M187,74 C187,125 640,125 660,76"/>
+  </g>
+  <text x="400" y="138" text-anchor="middle" font-size="10" fill="#c92a2a">bad JSON → next(err) jumps straight to the error handler</text>
+  <path d="M312,74 L312,98" stroke="#2b8a3e" stroke-width="1.4" marker-end="url(#ar3)"/>
+  <text x="318" y="96" font-size="10" fill="#2b8a3e">matched → res.json() → done</text>
+</svg>
+<figcaption>Figure 3: The M0 middleware chain (<span class="file">src/app.js</span>). Order is everything.</figcaption>
+</figure>
+<div class="watch"><b>▶ Watch:</b> Steve Griffith, "Express JS - What the Heck is Middleware": <a href="https://www.youtube.com/watch?v=MIr1oxQ3pao">youtube.com/watch?v=MIr1oxQ3pao</a><br>
+<b>▶ Hindi:</b> Geeky Shows, "Middleware in Express JS (Hindi)": <a href="https://www.youtube.com/watch?v=JpBLb_OQzTA">youtube.com/watch?v=JpBLb_OQzTA</a></div>
+</div>
+
+<div class="concept">
+<h3>2.5 HTTP status codes and a consistent error format</h3>
+<p>The status code tells the client <i>what kind</i> of outcome happened before it even reads the body. <b>2xx</b> = success, <b>4xx</b> = the client did something wrong (don't retry unchanged), <b>5xx</b> = the server failed (retry later may work). The codes this project uses:</p>
+<table>
+<tr><th>Code</th><th>Meaning</th><th>Where we use it</th></tr>
+<tr><td>200</td><td>OK</td><td>/health, /ready when all is up</td></tr>
+<tr><td>400</td><td>Bad request</td><td>body is not valid JSON (M0); invalid fields (M2)</td></tr>
+<tr><td>401</td><td>Unauthenticated: missing/invalid credentials</td><td>bad API key (M1)</td></tr>
+<tr><td>402</td><td>Payment required</td><td>budget exhausted (M6)</td></tr>
+<tr><td>403</td><td>Authenticated but not allowed</td><td>key lacks a scope (M1)</td></tr>
+<tr><td>404</td><td>Not found</td><td>unknown route (M0)</td></tr>
+<tr><td>413</td><td>Payload too large</td><td>body over 1 MB (M0)</td></tr>
+<tr><td>429</td><td>Too many requests</td><td>rate limit hit (M5)</td></tr>
+<tr><td>500</td><td>Internal error</td><td>an unexpected bug</td></tr>
+<tr><td>502 / 504</td><td>Bad gateway / gateway timeout</td><td>the LLM provider failed or timed out (M7)</td></tr>
+<tr><td>503</td><td>Service unavailable</td><td>/ready when a database is down (M0)</td></tr>
+</table>
+<p><b>Consistent format:</b> every error from our API has the same shape, so client apps need just one piece of error-handling code:</p>
+<pre>{ <span class="s">"error"</span>: { <span class="s">"code"</span>: <span class="s">"not_found"</span>, <span class="s">"message"</span>: <span class="s">"No route for GET /nope"</span>, <span class="s">"requestId"</span>: <span class="s">"f378…"</span> } }</pre>
+<p><code>code</code> is a stable, machine-readable string that apps can <code>switch</code> on. <code>message</code> is for humans and may change. <code>requestId</code> lets support find the exact logs.</p>
+<div class="watch"><b>▶ Watch:</b> Elegant Code, "HTTP Status Codes Explained: What Every API Developer Must Know": <a href="https://www.youtube.com/watch?v=S_g6O36_TVI">youtube.com/watch?v=S_g6O36_TVI</a></div>
+</div>
+
+<div class="concept">
+<h3>2.6 Request IDs and structured logging</h3>
+<p><b>Request ID (correlation ID):</b> a unique ID (a UUID) attached to every request, returned in the <code>X-Request-Id</code> response header and included in every error. When a user says "my request failed at 3pm", they send the ID and you search the logs for exactly that request among thousands. If a proxy in front of us already set an ID, we reuse it, so one ID follows the request across systems. We only accept IDs matching a safe pattern, so nobody can inject junk into our logs.</p>
+<p><b>Structured logging:</b> each log line is a JSON object, not free text:</p>
+<pre>{<span class="s">"time"</span>:<span class="s">"2026-12-13T13:13:49.174Z"</span>,<span class="s">"level"</span>:<span class="s">"warn"</span>,<span class="s">"msg"</span>:<span class="s">"redis unavailable, retrying in background"</span>,<span class="s">"code"</span>:<span class="s">"ECONNREFUSED"</span>}</pre>
+<p>Log tools can then filter by field ("all <code>level=error</code> for <code>requestId=…</code>"). <b>Log levels</b> (error &lt; warn &lt; info &lt; debug) let production show less noise than development. <b>Security rule:</b> never log secrets. Our logs never contain connection strings (they hold passwords) or raw error messages that might.</p>
+<div class="watch"><b>▶ Watch:</b> Ladderly, "Correlation ID is useful when a request passed through multiple services": <a href="https://www.youtube.com/watch?v=amvl5AVuh9c">youtube.com/watch?v=amvl5AVuh9c</a><br>
+<b>▶ Also:</b> CodeSpace, "Lets Talk About CorrelationId In Microservices": <a href="https://www.youtube.com/watch?v=7Qch7UfgVck">youtube.com/watch?v=7Qch7UfgVck</a></div>
+</div>
+
+<div class="concept">
+<h3>2.7 MongoDB and Redis: two databases, two jobs</h3>
+<div class="two">
+<div><b>MongoDB: long-term memory</b><ul>
+<li>Stored on disk: durable, survives restarts</li>
+<li>Rich queries and aggregations</li>
+<li>Will hold: projects, API keys, usage logs</li>
+<li>~ a few ms per query</li></ul></div>
+<div><b>Redis: fast shared scratchpad</b><ul>
+<li>Stored in memory: ~1 ms, very fast</li>
+<li>Atomic counters, keys that expire (TTL)</li>
+<li>Will hold: rate-limit counters, budget reservations, cache</li>
+<li>Shared by all server instances</li></ul></div>
+</div>
+<p><b>Why not just Mongo for everything?</b> Rate limiting runs on <i>every</i> request and must be atomic and shared across instances. That's exactly what Redis is built for. <b>Why not just Redis?</b> Usage logs and keys must be durable and queryable for the dashboard, which is MongoDB's strength.</p>
+<p><b>Fail-fast connection settings</b> (in <span class="file">src/config/redis.js</span>):</p>
+<ul>
+<li><code>maxRetriesPerRequest: 1</code>: if Redis is down, a command fails quickly instead of hanging the user's request.</li>
+<li><code>enableOfflineQueue: false</code>: don't secretly queue commands while disconnected. Error now, so our code can decide (e.g. return 503).</li>
+<li>An <code>'error'</code> listener is <b>mandatory</b>. Without it, Node treats a Redis outage as an unhandled error event and <b>crashes the whole process</b>.</li>
+<li>Mongo: <code>serverSelectionTimeoutMS: 5000</code> means boot fails in 5 s instead of 30 s if Mongo is unreachable.</li>
+</ul>
+<div class="watch"><b>▶ Background:</b> you already know both from DevTrack and your Redis tutorial. The Chai aur Code backend playlist above covers MongoDB + Mongoose connections in Hindi.</div>
+</div>
+
+<div class="concept">
+<h3>2.8 Health checks: liveness vs readiness</h3>
+<p>Hosting platforms (Render, Docker, Kubernetes) and load balancers keep asking your server "are you OK?". There are two different questions, and mixing them up causes outages:</p>
+<table>
+<tr><th></th><th>Liveness: <code>GET /health</code></th><th>Readiness: <code>GET /ready</code></th></tr>
+<tr><td>Question</td><td>Is the process alive and responding?</td><td>Can it serve real traffic right now?</td></tr>
+<tr><td>Checks</td><td>Nothing external. Answering at all = alive.</td><td>MongoDB and Redis connections</td></tr>
+<tr><td>On failure</td><td>Platform <b>restarts</b> the server</td><td>Load balancer <b>stops sending traffic</b> here (no restart)</td></tr>
+<tr><td>Our response</td><td>always 200 if we can answer</td><td>200 <code>ready</code>, or 503 <code>not_ready</code> + which check failed</td></tr>
+</table>
+<p><b>The classic mistake:</b> checking the database in <i>liveness</i>. When Mongo blips for 10 seconds, the platform restarts every server at once. Restarting doesn't fix Mongo, and now you have a full outage plus a stampede of reconnections. Restarts fix <i>process</i> problems. Readiness handles <i>dependency</i> problems.</p>
+<div class="watch"><b>▶ Watch:</b> VK Seth, "Kubernetes Probes Explained | Liveness vs Readiness vs Startup": <a href="https://www.youtube.com/watch?v=8quZUZWm4oM">youtube.com/watch?v=8quZUZWm4oM</a> (Kubernetes is the example, but the idea is the same everywhere)</div>
+</div>
+
+<div class="concept">
+<h3>2.9 Graceful shutdown and OS signals</h3>
+<p>Servers get stopped all the time: every deploy, every scale-down, every Ctrl+C. The OS sends the process a <b>signal</b>:</p>
+<ul>
+<li><b>SIGINT</b>: Ctrl+C in the terminal.</li>
+<li><b>SIGTERM</b>: "please stop" from Docker/Render/Kubernetes. It can be caught, so we get a chance to clean up.</li>
+<li><b>SIGKILL</b> (<code>kill -9</code>): instant death. It can't be caught. Platforms send it if you ignore SIGTERM for too long.</li>
+</ul>
+<p>Without handling, an in-progress LLM answer (which can take 10+ seconds) gets cut off mid-sentence. <b>Graceful shutdown</b> = stop taking <i>new</i> work, finish <i>current</i> work, close resources, exit. We add a 10-second <b>safety timer</b> so a stuck request can't block shutdown forever.</p>
+<figure>
+<svg viewBox="0 0 720 110" width="100%">
+  <defs><marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6475"/></marker></defs>
+  <line x1="10" y1="55" x2="705" y2="55" stroke="#9aa3b2" stroke-width="2" marker-end="url(#ar4)"/>
+  <g font-size="10.5" text-anchor="middle">
+    <circle cx="40" cy="55" r="6" fill="#c92a2a"/><text x="40" y="35" font-weight="700">SIGTERM</text><text x="40" y="80" fill="#5b6475">arrives</text>
+    <circle cx="190" cy="55" r="6" fill="#2457c5"/><text x="190" y="35" font-weight="700">server.close()</text><text x="190" y="80" fill="#5b6475">no NEW connections</text>
+    <rect x="250" y="47" width="190" height="16" rx="3" fill="#e8eefc" stroke="#2457c5"/><text x="345" y="35" font-weight="700">in-flight requests finish</text><text x="345" y="80" fill="#5b6475">users get full answers</text>
+    <circle cx="510" cy="55" r="6" fill="#2457c5"/><text x="510" y="35" font-weight="700">close Mongo + Redis</text><text x="510" y="80" fill="#5b6475">Promise.allSettled</text>
+    <circle cx="640" cy="55" r="6" fill="#2b8a3e"/><text x="640" y="35" font-weight="700">exit(0)</text><text x="640" y="80" fill="#5b6475">clean exit</text>
+    <text x="360" y="104" fill="#c92a2a">safety net: if still running after 10 s → exit(1)</text>
+  </g>
+</svg>
+<figcaption>Figure 4: The graceful shutdown timeline (<span class="file">src/server.js</span>).</figcaption>
+</figure>
+<div class="watch"><b>▶ Watch:</b> Software Developer Diaries, "Here's how to Gracefully Shutdown your apps (with Node.js examples)": <a href="https://www.youtube.com/watch?v=-OjPhPV6Rjs">youtube.com/watch?v=-OjPhPV6Rjs</a></div>
+</div>
+
+<div class="concept">
+<h3>2.10 Docker Compose</h3>
+<p><b>Docker</b> runs software in isolated <b>containers</b> built from <b>images</b> (<code>mongo:7</code>, <code>redis:7</code>), so you don't install databases on your machine. <b>Docker Compose</b> describes several containers in one YAML file, and <code>docker compose up -d</code> starts them all (<code>-d</code> = in the background).</p>
+<ul>
+<li><b>ports</b> <code>"6379:6379"</code>: your machine's port → the container's port.</li>
+<li><b>volumes</b>: Mongo's data lives in a named volume, so it survives container restarts.</li>
+<li><b>healthcheck</b>: Docker itself pings each database (<code>redis-cli ping</code>) and reports it healthy or unhealthy.</li>
+</ul>
+<p>In M9 we add the gateway itself as an <code>api</code> service, so the whole stack starts with one command.</p>
+<div class="watch"><b>▶ Watch:</b> CodeFlow Daily, "Docker Compose Explained: Run Multi-Container Apps With One File": <a href="https://www.youtube.com/watch?v=pcTAWDbXMY0">youtube.com/watch?v=pcTAWDbXMY0</a><br>
+<b>▶ Hindi:</b> The Techzeen, "DevOps Tutorial #49: Docker: Compose.yaml File Explained": <a href="https://www.youtube.com/watch?v=79RRlclcBxQ">youtube.com/watch?v=79RRlclcBxQ</a></div>
+</div>
+
+<div class="concept">
+<h3>2.11 Testing: Vitest, Supertest and dependency injection</h3>
+<p><b>Vitest</b> is the test runner (<code>describe</code>, <code>it</code>, <code>expect</code>, the same API as Jest). <b>Supertest</b> sends fake HTTP requests straight into an Express app <i>in memory</i>: no port, no network, very fast.</p>
+<p>The key design trick: <b>separate building the app from running it.</b></p>
+<ul>
+<li><span class="file">src/app.js</span> → <code>createApp()</code> only builds the Express app. No listening, no DB connections.</li>
+<li><span class="file">src/server.js</span> → connects DBs, calls <code>createApp()</code>, listens on a port.</li>
+</ul>
+<p><b>Dependency injection (DI)</b> means a function receives the things it depends on as <i>parameters</i> instead of reaching out for them itself. <code>createApp({ checks })</code> accepts the health-check functions, so tests pass fakes like <code>() =&gt; false</code> to simulate "Redis is down" without ever stopping Redis. Production passes the real <code>isMongoReady</code> and <code>isRedisReady</code>.</p>
+<div class="watch"><b>▶ Watch:</b> unblockMe, "Supertest Basics": <a href="https://www.youtube.com/watch?v=QbVVh9khL7s">youtube.com/watch?v=QbVVh9khL7s</a> (uses Jest. Vitest's API is the same, so everything carries over.)</div>
+</div>
+
+<!-- ============================== 3. ARCHITECTURE ============================== -->
+<h2 class="page-break">3. Architecture</h2>
+<figure>
+<svg viewBox="0 0 720 330" width="100%">
+  <defs><marker id="ar5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6475"/></marker></defs>
+  <g font-size="10.5">
+    <!-- server -->
+    <rect x="270" y="10" width="180" height="46" rx="6" fill="#fff1e8" stroke="#d9480f" stroke-width="1.5"/>
+    <text x="360" y="30" text-anchor="middle" font-weight="700">server.js</text><text x="360" y="46" text-anchor="middle" fill="#5b6475">boot · listen · shutdown</text>
+    <!-- config -->
+    <rect x="20" y="100" width="160" height="46" rx="6" fill="#fff1e8" stroke="#d9480f" stroke-width="1.5"/>
+    <text x="100" y="120" text-anchor="middle" font-weight="700">config/config.js</text><text x="100" y="136" text-anchor="middle" fill="#5b6475">Zod-validated env</text>
+    <!-- db -->
+    <rect x="200" y="100" width="150" height="46" rx="6" fill="#fff1e8" stroke="#d9480f" stroke-width="1.5"/>
+    <text x="275" y="120" text-anchor="middle" font-weight="700">config/db.js</text><text x="275" y="136" text-anchor="middle" fill="#5b6475">Mongoose connection</text>
+    <rect x="370" y="100" width="150" height="46" rx="6" fill="#fff1e8" stroke="#d9480f" stroke-width="1.5"/>
+    <text x="445" y="120" text-anchor="middle" font-weight="700">config/redis.js</text><text x="445" y="136" text-anchor="middle" fill="#5b6475">ioredis client</text>
+    <!-- app -->
+    <rect x="540" y="100" width="160" height="46" rx="6" fill="#fff1e8" stroke="#d9480f" stroke-width="1.5"/>
+    <text x="620" y="120" text-anchor="middle" font-weight="700">app.js</text><text x="620" y="136" text-anchor="middle" fill="#5b6475">createApp({ checks })</text>
+    <!-- middleware + routes -->
+    <rect x="450" y="200" width="86" height="44" rx="6" fill="#e8eefc" stroke="#2457c5"/><text x="493" y="218" text-anchor="middle" fill="#5b6475" font-size="9.5">middleware/</text><text x="493" y="234" text-anchor="middle" font-weight="700">requestId</text>
+    <rect x="542" y="200" width="86" height="44" rx="6" fill="#e8eefc" stroke="#2457c5"/><text x="585" y="218" text-anchor="middle" fill="#5b6475" font-size="9.5">routes/</text><text x="585" y="234" text-anchor="middle" font-weight="700">health</text>
+    <rect x="634" y="200" width="86" height="44" rx="6" fill="#e8eefc" stroke="#2457c5"/><text x="677" y="218" text-anchor="middle" fill="#5b6475" font-size="9.5">middleware/</text><text x="677" y="234" text-anchor="middle" font-weight="700">errorHandler</text>
+    <!-- lib -->
+    <rect x="10" y="200" width="95" height="44" rx="6" fill="#f4f6fa" stroke="#9aa3b2"/><text x="57" y="218" text-anchor="middle" fill="#5b6475" font-size="9.5">lib/</text><text x="57" y="234" text-anchor="middle" font-weight="700">logger.js</text>
+    <rect x="115" y="200" width="140" height="44" rx="6" fill="#f4f6fa" stroke="#9aa3b2"/><text x="185" y="218" text-anchor="middle" fill="#5b6475" font-size="9.5">lib/</text><text x="185" y="234" text-anchor="middle" font-weight="700">errors.js (AppError)</text>
+    <!-- external -->
+    <ellipse cx="275" cy="300" rx="65" ry="20" fill="#fff" stroke="#2b8a3e" stroke-width="1.5"/><text x="275" y="304" text-anchor="middle" font-weight="700" fill="#2b8a3e">MongoDB</text>
+    <ellipse cx="445" cy="300" rx="65" ry="20" fill="#fff" stroke="#2b8a3e" stroke-width="1.5"/><text x="445" y="304" text-anchor="middle" font-weight="700" fill="#2b8a3e">Redis</text>
+  </g>
+  <g stroke="#5b6475" stroke-width="1.3" marker-end="url(#ar5)" fill="none">
+    <path d="M300,56 L120,98"/><path d="M340,56 L280,98"/><path d="M380,56 L440,98"/><path d="M420,56 L610,98"/>
+    <path d="M275,146 L275,278"/><path d="M445,146 L445,278"/>
+    <path d="M600,146 L500,198"/><path d="M620,146 L587,198"/><path d="M640,146 L674,198"/>
+  </g>
+  <text x="10" y="262" font-size="9.5" fill="#5b6475">lib/ is used by every module</text>
+</svg>
+<figcaption>Figure 5: Module map after M0. Arrows mean "imports / uses".</figcaption>
+</figure>
+
+<h3>Folder layout and the reason for each folder</h3>
+<pre>src/
+  server.js           <span class="c"># the ONLY file that touches the network/process: boot, listen, signals</span>
+  app.js              <span class="c"># builds the Express app (pure, testable)</span>
+  config/             <span class="c"># everything about connecting to the outside world: env, Mongo, Redis</span>
+  middleware/         <span class="c"># functions that run on many routes (later: auth, rate limits, budgets)</span>
+  routes/             <span class="c"># URL → handler mapping, grouped by feature</span>
+  lib/                <span class="c"># small shared helpers with no Express knowledge (logger, AppError)</span>
+tests/                <span class="c"># Vitest + Supertest</span>
+docs/guides/          <span class="c"># these learning guides (src/ = HTML sources, build.mjs = PDF builder)</span>
+docker-compose.yml    <span class="c"># local MongoDB + Redis</span></pre>
+<p>Folders planned for later milestones: <code>models/</code> (Mongoose schemas, M1), <code>services/</code> (business logic, M1), <code>providers/</code> (Gemini/Groq/mock adapters, M2), <code>lib/lua/</code> (Redis scripts, M5).</p>
+
+<!-- ============================== 4. FLOWS ============================== -->
+<h2 class="page-break">4. Request flow, startup and shutdown</h2>
+
+<h3>4.1 Startup sequence (<span class="file">src/server.js</span>)</h3>
+<figure>
+<svg viewBox="0 0 720 120" width="100%">
+  <defs><marker id="ar6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6475"/></marker></defs>
+  <g font-size="10.5" text-anchor="middle">
+    <rect x="5" y="20" width="125" height="50" rx="6" fill="#e8eefc" stroke="#2457c5"/><text x="67" y="41" font-weight="700">1. load config</text><text x="67" y="57" fill="#5b6475">invalid → exit(1)</text>
+    <rect x="150" y="20" width="135" height="50" rx="6" fill="#e8eefc" stroke="#2457c5"/><text x="217" y="41" font-weight="700">2. await Mongo</text><text x="217" y="57" fill="#5b6475">down → exit(1) in 5 s</text>
+    <rect x="305" y="20" width="135" height="50" rx="6" fill="#e8eefc" stroke="#2457c5"/><text x="372" y="41" font-weight="700">3. start Redis</text><text x="372" y="57" fill="#5b6475">background, no await</text>
+    <rect x="460" y="20" width="115" height="50" rx="6" fill="#e8eefc" stroke="#2457c5"/><text x="517" y="41" font-weight="700">4. createApp()</text><text x="517" y="57" fill="#5b6475">build pipeline</text>
+    <rect x="595" y="20" width="120" height="50" rx="6" fill="#e9f7ec" stroke="#2b8a3e"/><text x="655" y="41" font-weight="700">5. listen(PORT)</text><text x="655" y="57" fill="#5b6475">+ signal handlers</text>
+  </g>
+  <g stroke="#5b6475" stroke-width="1.4" marker-end="url(#ar6)"><path d="M130,45 L148,45"/><path d="M285,45 L303,45"/><path d="M440,45 L458,45"/><path d="M575,45 L593,45"/></g>
+  <text x="360" y="100" text-anchor="middle" font-size="10" fill="#5b6475">Mongo is required to boot (no keys = no service). Redis is not: it reconnects on its own, and /ready reports it.</text>
+</svg>
+</figure>
+
+<h3>4.2 <code>GET /ready</code> while Redis is down</h3>
+<figure>
+<svg viewBox="0 0 720 230" width="100%">
+  <defs><marker id="ar7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6475"/></marker></defs>
+  <g font-size="10.5" text-anchor="middle" font-weight="700">
+    <text x="60" y="18">Client</text><text x="220" y="18">requestId</text><text x="380" y="18">healthRouter</text><text x="540" y="18">isMongoReady</text><text x="660" y="18">isRedisReady</text>
+  </g>
+  <g stroke="#c7ccd6" stroke-dasharray="3 3"><line x1="60" y1="24" x2="60" y2="225"/><line x1="220" y1="24" x2="220" y2="225"/><line x1="380" y1="24" x2="380" y2="225"/><line x1="540" y1="24" x2="540" y2="225"/><line x1="660" y1="24" x2="660" y2="225"/></g>
+  <g stroke="#5b6475" stroke-width="1.3" marker-end="url(#ar7)" fill="none">
+    <path d="M60,45 L218,45"/><path d="M220,75 L378,75"/><path d="M380,105 L538,105"/><path d="M380,140 L658,140"/>
+  </g>
+  <g stroke="#2457c5" stroke-width="1.3" marker-end="url(#ar7)" fill="none" stroke-dasharray="5 3">
+    <path d="M540,120 L382,120"/><path d="M660,155 L382,155"/><path d="M380,195 L62,195"/>
+  </g>
+  <g font-size="10">
+    <text x="140" y="40" text-anchor="middle">GET /ready</text>
+    <text x="300" y="70" text-anchor="middle">set req.id, next()</text>
+    <text x="460" y="100" text-anchor="middle">check()</text><text x="460" y="116" text-anchor="middle" fill="#2b8a3e">true → "up"</text>
+    <text x="520" y="136" text-anchor="middle">check()</text><text x="520" y="151" text-anchor="middle" fill="#c92a2a">false → "down"</text>
+    <text x="220" y="190" text-anchor="middle" fill="#c92a2a">503 {status:"not_ready", checks:{mongo:"up", redis:"down"}}</text>
+    <text x="220" y="210" text-anchor="middle" fill="#5b6475">+ header X-Request-Id</text>
+  </g>
+</svg>
+<figcaption>Figure 6: Sequence diagram for a readiness probe. This is exactly what you saw when running the server without Redis.</figcaption>
+</figure>
+
+<h3>4.3 A malformed JSON body</h3>
+<p><code>POST /health</code> with body <code>{"oops":</code> → <code>express.json()</code> fails to parse it and calls <code>next(err)</code> with <code>err.type = 'entity.parse.failed'</code> → Express skips the routes and <code>notFound</code> → <code>errorHandler</code> maps it to <b>400 invalid_json</b>. The client gets a clean JSON error instead of an HTML stack trace.</p>
+
+<!-- ============================== 5. CODE WALKTHROUGH ============================== -->
+<h2 class="page-break">5. Code walkthrough (read in this order)</h2>
+
+<h3>① <span class="file">src/config/config.js</span>: validated configuration</h3>
+<pre><span class="k">import</span> <span class="s">'dotenv/config'</span>;              <span class="c">// side-effect import: copies .env into process.env</span>
+<span class="k">import</span> { z } <span class="k">from</span> <span class="s">'zod'</span>;
+
+<span class="k">const</span> envSchema = z.object({
+  NODE_ENV: z.enum([<span class="s">'development'</span>, <span class="s">'test'</span>, <span class="s">'production'</span>]).default(<span class="s">'development'</span>),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000), <span class="c">// "3000" → 3000</span>
+  MONGO_URI: z.string().regex(/^mongodb(\+srv)?:\/\//, <span class="s">'must start with mongodb:// or mongodb+srv://'</span>),
+  REDIS_URL: z.string().regex(/^rediss?:\/\//, <span class="s">'must start with redis:// or rediss://'</span>),
+  LOG_LEVEL: z.enum([<span class="s">'error'</span>, <span class="s">'warn'</span>, <span class="s">'info'</span>, <span class="s">'debug'</span>]).default(<span class="s">'info'</span>),
+});
+
+<span class="k">export function</span> loadConfig(env = process.env) {   <span class="c">// param with default = easy to test with a fake env</span>
+  <span class="k">const</span> result = envSchema.safeParse(env);        <span class="c">// safeParse returns {success, data|error}, never throws</span>
+  <span class="k">if</span> (!result.success) {
+    <span class="k">const</span> problems = result.error.issues
+      .map((issue) =&gt; `  - ${issue.path.join(<span class="s">'.'</span>)}: ${issue.message}`)  <span class="c">// NAME + problem, never the value</span>
+      .join(<span class="s">'\n'</span>);
+    <span class="k">throw new</span> Error(`Invalid environment configuration:\n${problems}`);
+  }
+  <span class="k">return</span> Object.freeze(result.data);              <span class="c">// frozen: nobody can mutate config at runtime</span>
+}
+<span class="k">const</span> config = loadConfig();                       <span class="c">// runs once, at import time</span>
+<span class="k">export default</span> config;</pre>
+<ul>
+<li><b>Why print names but not values?</b> A bad <code>MONGO_URI</code> may still contain a real password. Startup errors end up in logs, and logs get shared.</li>
+<li><b>Why <code>rediss?</code></b> The regex allows <code>redis://</code> (plain) and <code>rediss://</code> (TLS, used by hosted Redis like Upstash).</li>
+<li><b>Why export <code>loadConfig</code> separately?</b> Tests call it with fake objects to check every rule, without touching the real environment.</li>
+</ul>
+
+<h3>② <span class="file">src/lib/logger.js</span>: a 20-line structured logger</h3>
+<pre><span class="k">const</span> LEVELS = { error: 0, warn: 1, info: 2, debug: 3 };
+<span class="k">const</span> threshold = LEVELS[config.LOG_LEVEL];
+<span class="k">function</span> write(level, msg, fields = {}) {
+  <span class="k">if</span> (config.NODE_ENV === <span class="s">'test'</span>) <span class="k">return</span>;          <span class="c">// clean test output</span>
+  <span class="k">if</span> (LEVELS[level] &gt; threshold) <span class="k">return</span>;             <span class="c">// LOG_LEVEL=warn hides info + debug</span>
+  <span class="k">const</span> line = JSON.stringify({ time: <span class="k">new</span> Date().toISOString(), level, msg, ...fields });
+  (level === <span class="s">'error'</span> ? console.error : console.log)(line);
+}</pre>
+<p>We wrote our own instead of installing pino so there's no magic. The interface (<code>logger.info(msg, fields)</code>) matches pino's, so it can be swapped later without touching call sites.</p>
+
+<h3>③ <span class="file">src/config/db.js</span> and <span class="file">src/config/redis.js</span>: connections</h3>
+<pre><span class="c">// db.js</span>
+<span class="k">await</span> mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });   <span class="c">// fail in 5 s, not 30</span>
+<span class="k">export function</span> isMongoReady() { <span class="k">return</span> mongoose.connection.readyState === 1; } <span class="c">// 1 = connected</span>
+
+<span class="c">// redis.js</span>
+client = <span class="k">new</span> Redis(url, { maxRetriesPerRequest: 1, enableOfflineQueue: <span class="k">false</span>, connectTimeout: 5000 });
+<span class="k">let</span> healthy = <span class="k">true</span>;
+client.on(<span class="s">'error'</span>, (err) =&gt; {               <span class="c">// REQUIRED, or an outage crashes the process</span>
+  <span class="k">if</span> (!healthy) <span class="k">return</span>;                    <span class="c">// log the FIRST error of an outage only</span>
+  healthy = <span class="k">false</span>;
+  logger.warn(<span class="s">'redis unavailable, retrying in background'</span>, { code: err.code });
+});
+client.on(<span class="s">'ready'</span>, () =&gt; { healthy = <span class="k">true</span>; logger.info(<span class="s">'redis ready'</span>); });
+<span class="k">export function</span> isRedisReady() { <span class="k">return</span> client?.status === <span class="s">'ready'</span>; }</pre>
+<div class="note"><b>A real bug we fixed while building this:</b> the first version logged on <i>every</i> error. With Redis down, ioredis retries every few hundred ms, so the log filled with dozens of identical <code>ECONNREFUSED</code> lines in seconds. The <code>healthy</code> flag makes it log once per outage and once on recovery. Noisy logs hide real problems, and this makes a good small interview story.</div>
+<p><code>client?.status</code> uses <b>optional chaining</b>: if <code>client</code> is <code>null</code> (never connected), the expression returns <code>undefined</code> instead of throwing.</p>
+
+<h3>④ <span class="file">src/lib/errors.js</span>: AppError</h3>
+<pre><span class="k">export class</span> AppError <span class="k">extends</span> Error {
+  constructor(status, code, message) { super(message); this.name = <span class="s">'AppError'</span>; this.status = status; this.code = code; }
+}
+<span class="c">// usage in later milestones:  throw new AppError(401, 'invalid_api_key', 'API key is invalid or revoked');</span></pre>
+<p>Separating <b>expected</b> errors (AppError: wrong key, over limit) from <b>unexpected</b> ones (bugs) lets the error handler show helpful messages for the first kind and hide internals for the second.</p>
+
+<h3>⑤ <span class="file">src/middleware/requestId.js</span></h3>
+<pre><span class="k">const</span> SAFE_ID = /^[A-Za-z0-9_-]{8,64}$/;
+<span class="k">export function</span> requestId(req, res, next) {
+  <span class="k">const</span> incoming = req.get(<span class="s">'x-request-id'</span>);
+  req.id = incoming &amp;&amp; SAFE_ID.test(incoming) ? incoming : randomUUID();  <span class="c">// reuse if safe, else new UUID</span>
+  res.set(<span class="s">'X-Request-Id'</span>, req.id);
+  next();
+}</pre>
+
+<h3>⑥ <span class="file">src/middleware/errorHandler.js</span></h3>
+<pre><span class="k">export function</span> notFound(req, res, next) {
+  next(<span class="k">new</span> AppError(404, <span class="s">'not_found'</span>, `No route for ${req.method} ${req.path}`));
+}
+<span class="k">export function</span> errorHandler(err, req, res, next) {      <span class="c">// 4 params = error handler</span>
+  <span class="k">let</span> status = 500, code = <span class="s">'internal_error'</span>, message = <span class="s">'Something went wrong'</span>;  <span class="c">// safe default</span>
+  <span class="k">if</span> (err <span class="k">instanceof</span> AppError) ({ status, code, message } = err);
+  <span class="k">else if</span> (err.type === <span class="s">'entity.parse.failed'</span>) { status = 400; code = <span class="s">'invalid_json'</span>; ... }
+  <span class="k">else if</span> (err.type === <span class="s">'entity.too.large'</span>)  { status = 413; code = <span class="s">'payload_too_large'</span>; ... }
+  <span class="k">if</span> (status &gt;= 500) logger.error(<span class="s">'unhandled error'</span>, { requestId: req.id, name: err.name, stack: err.stack });
+  res.status(status).json({ error: { code, message, requestId: req.id } });
+}</pre>
+<p>The default is the <b>safe</b> answer: unknown errors become a generic 500 with no stack trace sent to the client (stack traces reveal file paths and library versions to attackers), but the full stack <i>is</i> logged server-side, tagged with the request ID.</p>
+
+<h3>⑦ <span class="file">src/routes/health.routes.js</span></h3>
+<pre><span class="k">export function</span> healthRouter(checks) {                      <span class="c">// checks injected, e.g. { mongo: fn, redis: fn }</span>
+  router.get(<span class="s">'/health'</span>, (req, res) =&gt; res.json({ status: <span class="s">'ok'</span>, uptimeSeconds: Math.round(process.uptime()) }));
+  router.get(<span class="s">'/ready'</span>, (req, res) =&gt; {
+    <span class="k">const</span> results = Object.fromEntries(
+      Object.entries(checks).map(([name, check]) =&gt; [name, check() ? <span class="s">'up'</span> : <span class="s">'down'</span>]));
+    <span class="k">const</span> allUp = Object.values(results).every((s) =&gt; s === <span class="s">'up'</span>);
+    res.status(allUp ? 200 : 503).json({ status: allUp ? <span class="s">'ready'</span> : <span class="s">'not_ready'</span>, checks: results });
+  });
+}</pre>
+<p><code>Object.entries</code> → <code>map</code> → <code>Object.fromEntries</code> is a common idiom for transforming every value of an object: <code>{mongo: fn, redis: fn}</code> → <code>{mongo: 'up', redis: 'down'}</code>. Adding a new dependency later is one line in <code>app.js</code>.</p>
+
+<h3>⑧ <span class="file">src/app.js</span>: assembling the pipeline</h3>
+<pre><span class="k">export function</span> createApp({ checks = { mongo: isMongoReady, redis: isRedisReady } } = {}) {
+  <span class="k">const</span> app = express();
+  app.disable(<span class="s">'x-powered-by'</span>);                 <span class="c">// don't advertise "Express" to attackers</span>
+  app.use(requestId);                           <span class="c">// 1st: so even errors carry an ID</span>
+  app.use(express.json({ limit: <span class="s">'1mb'</span> }));      <span class="c">// cap body size: one huge body can't eat RAM</span>
+  app.use(healthRouter(checks));
+  <span class="c">// M1+: app.use('/admin', ...); app.use('/v1', ...);</span>
+  app.use(notFound);
+  app.use(errorHandler);                        <span class="c">// always last</span>
+  <span class="k">return</span> app;
+}</pre>
+<p><code>{ checks = {...} } = {}</code> is <b>destructuring with defaults</b>: call <code>createApp()</code> with nothing and you get the real checks. Tests call <code>createApp({ checks: { redis: () =&gt; false } })</code>.</p>
+
+<h3>⑨ <span class="file">src/server.js</span>: boot and graceful shutdown</h3>
+<pre><span class="k">await</span> connectMongo(config.MONGO_URI);        <span class="c">// required</span>
+connectRedis(config.REDIS_URL);               <span class="c">// not awaited: reconnects by itself</span>
+<span class="k">const</span> server = createApp().listen(config.PORT, ...);
+
+<span class="k">async function</span> shutdown(signal) {
+  <span class="k">if</span> (shuttingDown) <span class="k">return</span>;                  <span class="c">// pressing Ctrl+C twice mustn't run it twice</span>
+  shuttingDown = <span class="k">true</span>;
+  <span class="k">const</span> forceExit = setTimeout(() =&gt; process.exit(1), 10_000);
+  forceExit.unref();                          <span class="c">// this timer alone won't keep Node alive</span>
+  server.close(<span class="k">async</span> () =&gt; {                  <span class="c">// callback runs when all connections have finished</span>
+    <span class="k">await</span> Promise.allSettled([disconnectMongo(), disconnectRedis()]);
+    process.exit(0);
+  });
+}
+process.on(<span class="s">'SIGINT'</span>,  () =&gt; shutdown(<span class="s">'SIGINT'</span>));
+process.on(<span class="s">'SIGTERM'</span>, () =&gt; shutdown(<span class="s">'SIGTERM'</span>));</pre>
+<ul>
+<li><b><code>Promise.allSettled</code> vs <code>Promise.all</code>:</b> <code>all</code> stops at the first rejection, so if Mongo's disconnect failed, Redis would never be closed. <code>allSettled</code> waits for both, no matter what.</li>
+<li><b><code>10_000</code></b>: numeric separators, the same as <code>10000</code>, just easier to read.</li>
+</ul>
+
+<h3>⑩ <span class="file">tests/</span>: what the 14 tests prove</h3>
+<table>
+<tr><th>File</th><th>Tests</th><th>Proves</th></tr>
+<tr><td>config.test.js</td><td>6</td><td>defaults + coercion · TLS/Atlas URLs accepted · frozen · missing var fails · malformed values fail · <b>secrets never appear in errors</b></td></tr>
+<tr><td>app.test.js</td><td>8</td><td>/health is 200 even when DBs are down · /ready 200 vs 503 + names the failing check · X-Request-Id added, safe one kept, unsafe one replaced · JSON 404 · 400 invalid_json · no X-Powered-By</td></tr>
+</table>
+<p><span class="file">vitest.config.js</span> gives tests their own env (a separate <code>llm_gateway_test</code> DB and Redis DB <code>/1</code>), so tests never depend on or touch your real <code>.env</code>.</p>
+
+<!-- ============================== 6. DECISIONS ============================== -->
+<h2 class="page-break">6. Decisions and trade-offs</h2>
+<table>
+<tr><th style="width:24%">Decision</th><th style="width:28%">Alternatives</th><th>Why we chose it</th></tr>
+<tr><td>JavaScript + Express 5</td><td>TypeScript; Fastify</td><td>Same stack as DevTrack, so time goes into new concepts (Redis, streaming, resilience), not a new framework. Express 5 forwards async errors automatically.</td></tr>
+<tr><td>Validate env with Zod at boot</td><td>Read <code>process.env</code> wherever needed</td><td>Fail fast with a clear message. One typed, frozen source of truth. Zod will also validate request bodies in M2, so it's one library for both jobs.</td></tr>
+<tr><td>Split <code>app.js</code> / <code>server.js</code></td><td>One file that does everything</td><td>Tests run in memory without ports or databases. Server concerns (signals, listen) live in one place.</td></tr>
+<tr><td>Inject health checks into <code>createApp</code></td><td>Import and call them directly; mock modules in tests</td><td>Simple fakes instead of module-mocking magic. The same pattern will inject providers in M2 (mock vs Gemini).</td></tr>
+<tr><td>Separate /health and /ready</td><td>One endpoint that checks everything</td><td>Avoids restart storms when a database blips (see 2.8).</td></tr>
+<tr><td>Mongo required at boot, Redis not</td><td>Require both; require neither</td><td>Without Mongo we can't authenticate anyone, so starting is pointless. Redis outages are recoverable: ioredis reconnects, /ready reports it, and later milestones decide per feature whether to fail open or closed.</td></tr>
+<tr><td>Own tiny JSON logger</td><td>pino, winston</td><td>Zero magic while learning. Same call signature as pino, so swapping later is trivial.</td></tr>
+<tr><td>Standard error envelope <code>{error:{code,message,requestId}}</code></td><td>Plain-text errors; different shapes per route</td><td>Clients write one error handler. Stable <code>code</code> values are a contract.</td></tr>
+<tr><td>1 MB body limit</td><td>Express default (100 kb); no limit</td><td>LLM prompts with long context can exceed 100 kb. No limit is a memory-exhaustion risk.</td></tr>
+</table>
+
+<!-- ============================== 7. FAILURES ============================== -->
+<h2>7. Failure cases</h2>
+<table>
+<tr><th style="width:30%">What breaks</th><th>What happens</th></tr>
+<tr><td>A required env var is missing or wrong</td><td>Server refuses to start: <code>Invalid environment configuration: - MONGO_URI: …</code>. Exit code 1.</td></tr>
+<tr><td>MongoDB unreachable at boot</td><td>Fails after 5 s with <code>failed to start</code>, exit 1. The platform will retry the deploy.</td></tr>
+<tr><td>MongoDB drops later</td><td><code>mongo disconnected</code> is logged and <code>/ready</code> → 503. Mongoose reconnects automatically, then <code>mongo reconnected</code>.</td></tr>
+<tr><td>Redis down (boot or later)</td><td>Server still runs. One warning is logged. <code>/ready</code> → 503 <code>redis: down</code>. Commands fail fast instead of hanging. Recovery logs <code>redis ready</code>.</td></tr>
+<tr><td>Client sends invalid JSON</td><td>400 <code>invalid_json</code></td></tr>
+<tr><td>Client sends a body over 1 MB</td><td>413 <code>payload_too_large</code></td></tr>
+<tr><td>Unknown URL</td><td>404 <code>not_found</code> in the standard format</td></tr>
+<tr><td>A bug throws inside a route</td><td>500 <code>internal_error</code> with no stack sent to the client. The full stack is logged with the requestId.</td></tr>
+<tr><td>Deploy / Ctrl+C mid-request</td><td>In-flight requests finish, DBs close, exit 0. Forced exit after 10 s if something hangs.</td></tr>
+</table>
+
+<!-- ============================== 8. RUN IT ============================== -->
+<h2 class="page-break">8. Run it yourself</h2>
+<h4>Setup</h4>
+<pre>git clone https://github.com/Sarthaks-Git/LLM-API-Gateway.git
+cd LLM-API-Gateway
+npm install
+cp .env.example .env
+docker compose up -d          <span class="c"># start Docker Desktop first; starts MongoDB + Redis</span>
+npm run dev</pre>
+<h4>Experiments (do each one and check what you see)</h4>
+<table>
+<tr><th>#</th><th>Do this</th><th>Expect</th></tr>
+<tr><td>1</td><td><code>curl -i localhost:3000/health</code></td><td>200, <code>{"status":"ok",...}</code>, and an <code>X-Request-Id</code> header</td></tr>
+<tr><td>2</td><td><code>curl localhost:3000/ready</code></td><td><code>{"status":"ready","checks":{"mongo":"up","redis":"up"}}</code></td></tr>
+<tr><td>3</td><td><code>docker compose stop redis</code>, then step 2 again</td><td>503 <code>redis: down</code>, plus exactly <b>one</b> warning in the server log</td></tr>
+<tr><td>4</td><td><code>docker compose start redis</code>, wait 2 s, then step 2 again</td><td>Back to <code>ready</code>, and <code>redis ready</code> in the log</td></tr>
+<tr><td>5</td><td><code>curl -i -X POST localhost:3000/health -H "Content-Type: application/json" -d "{bad"</code></td><td>400 <code>invalid_json</code></td></tr>
+<tr><td>6</td><td><code>curl localhost:3000/nope</code></td><td>404 <code>not_found</code> with a requestId</td></tr>
+<tr><td>7</td><td><code>curl -i localhost:3000/health -H "X-Request-Id: my-trace-123"</code></td><td>The response echoes <code>my-trace-123</code></td></tr>
+<tr><td>8</td><td>In <code>.env</code>, set <code>PORT=abc</code>, then <code>npm start</code></td><td>Refuses to start: <code>PORT: …expected number…</code>. Then undo it.</td></tr>
+<tr><td>9</td><td>Press Ctrl+C on the running server</td><td><code>shutting down</code> → <code>shutdown complete</code></td></tr>
+<tr><td>10</td><td><code>npm run test:run</code></td><td>14 passed</td></tr>
+</table>
+<div class="good"><b>No Docker?</b> If MongoDB is installed locally (it is on your machine), the server boots without Docker. Redis will show as down, which is exactly experiment 3. Start Docker Desktop to get Redis.</div>
+
+<!-- ============================== 9. INTERVIEW ============================== -->
+<h2 class="page-break">9. Interview Q&amp;A</h2>
+<div class="qa"><div class="q">Q1. What is an API gateway, and how is it different from a load balancer?</div><div class="a">A gateway is the single entry point in front of backend services that handles cross-cutting concerns: auth, rate limiting, routing, logging. A load balancer only spreads traffic across identical copies of one service. A gateway is a reverse proxy with business logic. Mine is LLM-specific: it adds per-key token limits, budgets, streaming and provider failover.</div></div>
+<div class="qa"><div class="q">Q2. Why validate environment variables at startup?</div><div class="a">process.env only gives strings or undefined. A missing variable otherwise fails later, inside a user request, with a confusing error. Validating with a schema at boot fails fast with a precise message, coerces types and applies defaults. I also make sure the error names the variable but never prints its value, because connection strings contain passwords.</div></div>
+<div class="qa"><div class="q">Q3. Explain liveness vs readiness. What goes wrong if you mix them up?</div><div class="a">Liveness asks "is the process alive?". Failing it triggers a restart. Readiness asks "can it serve traffic now?". Failing it removes the instance from the load balancer. If you check the database in liveness, a short DB blip restarts every instance at once, which doesn't fix the DB and turns a blip into a full outage. So /health checks nothing external and /ready checks Mongo and Redis.</div></div>
+<div class="qa"><div class="q">Q4. How does your server shut down gracefully?</div><div class="a">On SIGTERM or SIGINT, server.close() stops accepting new connections and waits for in-flight requests to finish. Then I close Mongo and Redis with Promise.allSettled, so one failure doesn't skip the other, and exit 0. A 10-second unref'd timer forces exit if something hangs, and a flag prevents running shutdown twice. This matters for LLM requests, which can take many seconds. Without it, every deploy would cut users off mid-answer.</div></div>
+<div class="qa"><div class="q">Q5. How does Express error handling work?</div><div class="a">Middleware runs in registration order. Calling next(err) or throwing skips the remaining normal middleware and goes to the error handler, which Express identifies by its four parameters, so it's registered last. Express 5 also catches rejected promises from async handlers. My handler maps known errors (AppError, JSON parse errors, oversized bodies) to proper status codes, and maps everything else to a generic 500 that logs the stack server-side but never sends it to the client.</div></div>
+<div class="qa"><div class="q">Q6. Why separate app.js from server.js?</div><div class="a">app.js builds the Express app without any I/O. server.js handles the process concerns: connecting DBs, listening, signals. That lets Supertest drive the app in memory without ports or databases, and dependency injection (passing health checks into createApp) lets tests simulate a Redis outage with a one-line fake.</div></div>
+<div class="qa"><div class="q">Q7. Why does the Redis client have enableOfflineQueue: false and maxRetriesPerRequest: 1?</div><div class="a">The defaults queue commands while disconnected and retry them many times, so a user request could hang for a long time during an outage. For a gateway, a fast, clear failure is better: the caller can return 503 or choose a fallback. I also attach an error listener, because an unhandled 'error' event would crash the Node process.</div></div>
+<div class="qa"><div class="q">Q8. Why use request IDs?</div><div class="a">Every request gets a UUID that's returned in X-Request-Id, included in error bodies, and attached to log lines. A user can report an ID and I can find that exact request's logs among millions. If an upstream proxy sends an ID I keep it, so one trace spans systems, but only if it matches a safe pattern, to prevent log injection.</div></div>
+<div class="qa"><div class="q">Q9. Why do you need both MongoDB and Redis?</div><div class="a">They have different jobs. MongoDB is durable and queryable: keys, projects and usage logs for the dashboard. Redis is in-memory, atomic and shared across instances, which is what per-request hot paths like rate-limit counters, budget reservations and caching need. Using Mongo for counters would be slower and harder to make atomic. Using Redis for logs would risk losing data and makes aggregation hard.</div></div>
+<div class="qa"><div class="q">Q10. What's one bug you found while building the skeleton?</div><div class="a">With Redis down, ioredis retries every few hundred milliseconds and my error listener logged every attempt, which filled the logs with identical lines within seconds and would have hidden real errors. I changed it to log a state transition: once when Redis becomes unavailable, once when it recovers.</div></div>
+
+<!-- ============================== 10. GLOSSARY ============================== -->
+<h2 class="page-break">10. Glossary and recap</h2>
+<table>
+<tr><th style="width:26%">Term</th><th>Meaning</th></tr>
+<tr><td>API gateway</td><td>Single entry point in front of backend services, handling auth, limits, routing, logging</td></tr>
+<tr><td>Reverse proxy</td><td>Server that forwards client requests to backend servers on the client's behalf</td></tr>
+<tr><td>Middleware</td><td>Function <code>(req, res, next)</code> in Express' request pipeline</td></tr>
+<tr><td>Error-handling middleware</td><td>Middleware with 4 params <code>(err, req, res, next)</code>, registered last</td></tr>
+<tr><td>ES modules (ESM)</td><td>Standard <code>import</code>/<code>export</code> syntax, enabled by <code>"type": "module"</code></td></tr>
+<tr><td>Environment variable</td><td>Config value supplied by the environment, not the code</td></tr>
+<tr><td>Fail fast</td><td>Detect problems as early as possible (at boot), with a clear error</td></tr>
+<tr><td>Schema / Zod</td><td>Description of valid data, used to validate and coerce</td></tr>
+<tr><td>Coercion</td><td>Converting a type, e.g. the string "3000" to the number 3000</td></tr>
+<tr><td>Liveness probe</td><td>"Is the process alive?" Failing it means restart</td></tr>
+<tr><td>Readiness probe</td><td>"Can it take traffic?" Failing it means stop routing traffic here</td></tr>
+<tr><td>SIGTERM / SIGINT / SIGKILL</td><td>Polite stop (catchable) / Ctrl+C (catchable) / forced kill (not catchable)</td></tr>
+<tr><td>Graceful shutdown</td><td>Stop new work, finish current work, release resources, exit</td></tr>
+<tr><td>Request / correlation ID</td><td>Unique ID that ties together all logs and responses of one request</td></tr>
+<tr><td>Structured logging</td><td>Logs as JSON fields rather than free text</td></tr>
+<tr><td>Container / image</td><td>Isolated running process / the template it's created from</td></tr>
+<tr><td>Docker Compose</td><td>YAML file + CLI to run several containers together</td></tr>
+<tr><td>Volume</td><td>Docker storage that outlives the container</td></tr>
+<tr><td>Dependency injection</td><td>Passing a function's dependencies in as parameters, so they can be swapped</td></tr>
+<tr><td>Supertest</td><td>Library that sends HTTP requests to an Express app in memory</td></tr>
+<tr><td>Optional chaining <code>?.</code></td><td>Access a property only if the object isn't null/undefined</td></tr>
+<tr><td><code>Promise.allSettled</code></td><td>Wait for all promises, whether they resolve or reject</td></tr>
+</table>
+
+<h3>Recap checklist: can you…</h3>
+<ul class="check">
+<li>Draw Figure 1 from memory and say what each future milestone adds?</li>
+<li>Explain why <code>/health</code> must not check the database?</li>
+<li>List the middleware order in <code>app.js</code> and say why <code>requestId</code> is first and <code>errorHandler</code> last?</li>
+<li>Explain what <code>enableOfflineQueue: false</code> protects against?</li>
+<li>Say why config errors print names but not values?</li>
+<li>Describe the four steps of graceful shutdown and the safety timer?</li>
+<li>Explain how <code>createApp({ checks })</code> makes testing easy?</li>
+<li>Run all 10 experiments in Section 8?</li>
+</ul>
+<div class="good"><b>Next: M1 (Projects and API keys).</b> We add Mongoose models, an admin API to create projects and issue keys, SHA-256 key hashing, and the <code>authKey</code> middleware, which slots into the pipeline right after <code>express.json</code>.</div>
+
+</body>
+</html>
