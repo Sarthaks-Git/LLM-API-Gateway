@@ -1,0 +1,31 @@
+// Builds the Express app WITHOUT starting a server or connecting to databases.
+//
+// Keeping "build the app" (app.js) separate from "run the app" (server.js)
+// lets tests import the app and send fake requests with supertest, with no
+// real port and no real databases. Dependencies like health checks are passed
+// in (dependency injection), so tests can swap in fakes.
+import express from 'express';
+import { requestId } from './middleware/requestId.js';
+import { notFound, errorHandler } from './middleware/errorHandler.js';
+import { healthRouter } from './routes/health.routes.js';
+import { isMongoReady } from './config/db.js';
+import { isRedisReady } from './config/redis.js';
+
+export function createApp({ checks = { mongo: isMongoReady, redis: isRedisReady } } = {}) {
+  const app = express();
+
+  // Don't advertise "X-Powered-By: Express" to attackers.
+  app.disable('x-powered-by');
+
+  // Order matters: middleware runs top to bottom for every request.
+  app.use(requestId);
+  // Parse JSON bodies, capped at 1 MB so one huge request can't eat all memory.
+  app.use(express.json({ limit: '1mb' }));
+
+  app.use(healthRouter(checks));
+  // Later milestones mount here: /admin (projects, keys) and /v1 (chat).
+
+  app.use(notFound);
+  app.use(errorHandler); // must be last
+  return app;
+}
