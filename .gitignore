@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.*
+!.env.example
+coverage/
+*.log
+.DS_Store
+Thumbs.db
+
+# local tooling / editor folders
+.vscode/
+.idea/
+
+# build artifacts for the learning guides (sources are kept, temp output is not)
+docs/guides/src/build/

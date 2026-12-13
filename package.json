@@ -1,0 +1,31 @@
+{
+  "name": "llm-api-gateway",
+  "version": "0.1.0",
+  "description": "Multi-provider LLM API gateway: API keys, rate limits, budgets, streaming, failover and usage tracking.",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "test": "vitest",
+    "test:run": "vitest run"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": ["llm", "api-gateway", "rate-limiting", "redis", "express"],
+  "author": "Sarthak Rastogi",
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "ioredis": "^6.1.1",
+    "mongoose": "^9.13.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
+  }
+}
