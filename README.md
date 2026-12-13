@@ -1,0 +1,65 @@
+# LLM API Gateway
+
+A single API that sits between your apps and LLM providers (Gemini, Groq). Apps call the gateway instead of the providers directly. The gateway handles:
+
+- **API keys** per project (hashed, revocable)
+- **Rate limits** on requests and tokens per minute (Redis, atomic)
+- **Budgets** with warn, downgrade and block policies
+- **Streaming** responses over SSE
+- **Failover** between providers, with retries and a circuit breaker
+- **Usage and cost tracking**, plus a dashboard
+
+> Status: under active development. See the roadmap below.
+
+## Architecture (current)
+
+```
+Client app ──HTTP──▶ Express app ──▶ MongoDB  (projects, keys, usage logs)
+                         │
+                         └────────▶ Redis    (rate limits, budgets, cache)
+```
+
+## Quick start
+
+Requirements: Node.js 20+, and Docker (or local MongoDB + Redis).
+
+```bash
+cp .env.example .env
+docker compose up -d       # starts MongoDB + Redis
+npm install
+npm run dev                # http://localhost:3000
+```
+
+```bash
+curl localhost:3000/health   # liveness: {"status":"ok",...}
+curl localhost:3000/ready    # readiness: checks MongoDB + Redis
+npm run test:run             # run the test suite
+```
+
+## Project structure
+
+```
+src/
+  app.js            builds the Express app (no network, testable)
+  server.js         connects DBs, starts the server, graceful shutdown
+  config/           env validation, MongoDB and Redis connections
+  middleware/       request IDs, error handling (later: auth, rate limits, budgets)
+  routes/           HTTP routes
+  lib/              shared helpers (errors, logger)
+tests/              Vitest + Supertest
+docs/guides/        milestone write-ups
+```
+
+## Roadmap
+
+- [x] M0: Project skeleton, config validation, health/readiness, error format
+- [ ] M1: Projects and API keys
+- [ ] M2: Provider adapters (mock, Gemini) and `POST /v1/chat`
+- [ ] M3: Usage and cost logging
+- [ ] M4: SSE streaming
+- [ ] M5: Redis rate limiting
+- [ ] M6: Budgets
+- [ ] M7: Groq, retries, circuit breaker, failover
+- [ ] M8: Dashboard
+- [ ] M9: Docker, deploy, load tests
+- [ ] M10: Caching (exact and semantic)
