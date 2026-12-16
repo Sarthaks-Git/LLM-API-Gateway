@@ -16,9 +16,10 @@ export function errorHandler(err, req, res, next) {
   let status = 500;
   let code = 'internal_error';
   let message = 'Something went wrong';
+  let details;
 
   if (err instanceof AppError) {
-    ({ status, code, message } = err);
+    ({ status, code, message, details } = err);
   } else if (err.type === 'entity.parse.failed') {
     // Thrown by express.json() when the body isn't valid JSON.
     status = 400;
@@ -35,5 +36,7 @@ export function errorHandler(err, req, res, next) {
     logger.error('unhandled error', { requestId: req.id, name: err.name, stack: err.stack });
   }
 
-  res.status(status).json({ error: { code, message, requestId: req.id } });
+  const body = { code, message, requestId: req.id };
+  if (details !== undefined) body.details = details;
+  res.status(status).json({ error: body });
 }
