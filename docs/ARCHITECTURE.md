@@ -1,6 +1,6 @@
 # Architecture
 
-> Living document: updated at the end of every milestone. Last update: **M0**.
+> Living document: updated at the end of every milestone. Last update: **M1**.
 
 ## 1. What the system is
 
@@ -25,22 +25,40 @@ flowchart LR
 | App factory | `src/app.js` | Build the middleware pipeline (no I/O, testable) | M0 |
 | Config | `src/config/` | Validate env (Zod), MongoDB and Redis connections | M0 |
 | Middleware | `src/middleware/` | Request IDs, errors | M0 |
+| | | `validate` (Zod), `adminAuth`, `authKey` + `requireScope` | M1 |
 | Routes | `src/routes/` | `/health`, `/ready` | M0 |
+| | | `/admin/*` (projects, keys), `/v1/me` | M1 |
+| Services | `src/services/` | Business rules: projects, API keys, authentication | M1 |
+| Models | `src/models/` | Mongoose schemas + indexes: `Project`, `ApiKey` | M1 |
+| Schemas | `src/schemas/` | Zod request schemas | M1 |
 | Shared lib | `src/lib/` | Logger, `AppError` | M0 |
+| | | `apiKeys` (generate/hash/safeEqual), `bearer` | M1 |
 
 ## 3. Request pipeline (order matters)
 
 ```mermaid
 flowchart LR
-  A[requestId] --> B[express.json 1 MB] --> C[health routes] --> D[notFound] --> E[errorHandler]
+  A[requestId] --> B[express.json 1 MB] --> C[health routes]
+  C --> D["/admin: adminAuth → validate → handler"]
+  D --> V["/v1: authKey → handler"]
+  V --> N[notFound] --> E[errorHandler]
 ```
+
+Layering: **routes** (HTTP only) → **services** (business rules, throw `AppError`) → **models** (schema + DB constraints).
 
 ## 4. Data stores
 
 | Store | Holds | Why this store |
 |---|---|---|
-| MongoDB | (M1+) projects, API keys, usage logs | Durable, queryable, aggregations for the dashboard |
+| MongoDB | projects, API keys (M1), usage logs (M3) | Durable, queryable, aggregations for the dashboard |
 | Redis | (M5+) rate-limit counters, budget reservations, cache | In-memory, atomic, shared by all instances, TTLs |
+
+### MongoDB collections
+
+| Collection | Key fields | Indexes |
+|---|---|---|
+| `projects` | `name`, `description`, `status` (active/disabled), timestamps | `name` unique |
+| `apikeys` | `projectId`, `name`, `prefix`, `hash`, `scopes`, `expiresAt`, `revokedAt`, `lastUsedAt` | `hash` unique · `{projectId, createdAt:-1}` |
 
 ## 5. Cross-cutting conventions
 
@@ -48,6 +66,9 @@ flowchart LR
 - **Request ID:** `X-Request-Id` on every response. An incoming ID is reused if it matches `^[A-Za-z0-9_-]{8,64}$`.
 - **Logs:** one JSON object per line. Secrets, connection strings and API keys are never logged.
 - **Health:** `/health` = liveness (no dependencies), `/ready` = readiness (Mongo + Redis).
+- **Auth:** `/admin/*` uses `Authorization: Bearer <ADMIN_API_KEY>`. `/v1/*` uses `Authorization: Bearer gwk_…` → `req.auth = { keyId, projectId, scopes, ... }`.
+- **Validation:** handlers only read `req.valid.{params,query,body}` (Zod-parsed, unknown fields stripped).
+- **Output:** explicit serializers (`toPublicProject`, `toPublicKey`). Internal fields never leak.
 - **Dependency injection:** `createApp({ ... })` receives its dependencies so tests can swap in fakes.
 
 ## 6. Trust boundaries

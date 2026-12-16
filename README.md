@@ -50,10 +50,32 @@ tests/              Vitest + Supertest
 docs/               architecture, decisions, workflows, progress, milestone guides
 ```
 
+## API so far
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/health`, `/ready` | none | Liveness / readiness |
+| POST, GET | `/admin/projects` | admin token | Create / list projects |
+| GET, PATCH | `/admin/projects/:id` | admin token | Get / update (name, description, status) |
+| POST, GET | `/admin/projects/:id/keys` | admin token | Issue (key shown once) / list keys |
+| POST | `/admin/keys/:id/revoke` | admin token | Revoke a key (idempotent) |
+| GET | `/v1/me` | project API key | Check which project and key you are |
+
+Errors always look like `{"error":{"code","message","requestId"}}`.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md): components, data model, pipeline
+- [Decisions](docs/DECISIONS.md): ADRs, why each choice was made
+- [Security](docs/SECURITY.md): threats and mitigations
+- [Workflows](docs/WORKFLOWS.md): setup, dev loop, tests
+- [Progress](docs/PROGRESS.md): milestone log
+- Milestone guides: [M0 Skeleton](docs/milestones/M0-project-skeleton.md) · [M1 Projects + API keys](docs/milestones/M1-projects-and-api-keys.md)
+
 ## Roadmap
 
 - [x] M0: Project skeleton, config validation, health/readiness, error format
-- [ ] M1: Projects and API keys
+- [x] M1: Projects and API keys
 - [ ] M2: Provider adapters (mock, Gemini) and `POST /v1/chat`
 - [ ] M3: Usage and cost logging
 - [ ] M4: SSE streaming

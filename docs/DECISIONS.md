@@ -34,3 +34,36 @@ Each decision is short: **context → options → decision → consequences**. N
 ## ADR-007: Own minimal JSON logger
 - **Decision:** A ~20-line logger with the same interface as pino.
 - **Consequences:** Nothing hidden. It can be swapped for pino later without changing call sites.
+
+## ADR-008: API keys (not JWT/sessions) for client apps
+- **Context:** Callers are backend services, not humans in browsers.
+- **Options:** Session cookies, JWT, OAuth2 client credentials, opaque API keys.
+- **Decision:** Opaque random keys `gwk_` + 32 random bytes (base64url), sent as `Authorization: Bearer`.
+- **Consequences:** Instant revocation, the industry-standard shape (OpenAI-compatible header), and one indexed DB lookup per request (it can be cached in Redis later).
+
+## ADR-009: Store only the SHA-256 hash of a key (plus a display prefix)
+- **Options:** Plaintext, encryption, bcrypt/Argon2, SHA-256.
+- **Decision:** SHA-256 hex in a unique index, plus the first 12 chars as a non-secret prefix. The plaintext is returned once with `Cache-Control: no-store`.
+- **Consequences:** A DB leak yields no usable keys. Lost keys can't be recovered, only replaced. bcrypt was rejected: keys already have 256 bits of entropy, and its random salt would prevent lookup by hash.
+
+## ADR-010: Single admin token from the environment
+- **Options:** Admin users with passwords and sessions, OAuth, one static token.
+- **Decision:** `ADMIN_API_KEY` (≥ 32 chars), compared in constant time.
+- **Consequences:** Minimal surface for a single-operator system. Rotating it means a redeploy. Multi-user admin can come with the dashboard (M8) if needed.
+
+## ADR-011: Same 401 for every invalid-key reason
+- **Decision:** Unknown, revoked, expired keys and disabled projects all return `401 invalid_api_key`.
+- **Consequences:** No key enumeration. Operators see the real status through the admin API.
+
+## ADR-012: Soft revocation and derived key status
+- **Decision:** Revoke sets `revokedAt` (atomic and idempotent). `status` is computed from `revokedAt`/`expiresAt`, not stored.
+- **Consequences:** The audit trail is kept, usage logs keep valid references, and status can't go stale.
+
+## ADR-013: The database enforces uniqueness
+- **Decision:** Unique indexes, with Mongo error 11000 translated to `409 conflict`. No check-then-insert.
+- **Consequences:** Race-proof under concurrent requests.
+
+## ADR-014: Integration tests against a real MongoDB
+- **Options:** Mocks, mongodb-memory-server, a real Mongo test DB.
+- **Decision:** A real local Mongo (`llm_gateway_test`), with test files run serially.
+- **Consequences:** Indexes and driver errors are tested for real. CI needs a Mongo service container (M9).
