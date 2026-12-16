@@ -3,6 +3,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
+    // Test files share one test database, so run files one at a time.
+    fileParallelism: false,
     // Tests get their own safe env, so they never depend on (or touch) your .env values.
     env: {
       NODE_ENV: 'test',
