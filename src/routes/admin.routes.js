@@ -4,8 +4,9 @@ import { Router } from 'express';
 import { adminAuth } from '../middleware/adminAuth.js';
 import { validate } from '../middleware/validate.js';
 import { idParams, listQuery } from '../schemas/common.js';
-import { createProjectBody, updateProjectBody } from '../schemas/admin.schemas.js';
+import { createProjectBody, updateProjectBody, createKeyBody } from '../schemas/admin.schemas.js';
 import * as projects from '../services/projects.service.js';
+import * as keys from '../services/apiKeys.service.js';
 
 export function adminRouter({ adminKey }) {
   const router = Router();
@@ -30,6 +31,32 @@ export function adminRouter({ adminKey }) {
       res.json(await projects.updateProject(req.valid.params.id, req.valid.body));
     },
   );
+
+  // ---- API keys ----
+
+  router.post(
+    '/projects/:id/keys',
+    validate({ params: idParams, body: createKeyBody }),
+    async (req, res) => {
+      const created = await keys.createKey(req.valid.params.id, req.valid.body);
+      // The plaintext key is in this response and nowhere else, ever.
+      // no-store stops proxies and browsers from caching it.
+      res.set('Cache-Control', 'no-store');
+      res.status(201).json(created);
+    },
+  );
+
+  router.get(
+    '/projects/:id/keys',
+    validate({ params: idParams, query: listQuery }),
+    async (req, res) => {
+      res.json({ data: await keys.listKeys(req.valid.params.id, req.valid.query) });
+    },
+  );
+
+  router.post('/keys/:id/revoke', validate({ params: idParams }), async (req, res) => {
+    res.json(await keys.revokeKey(req.valid.params.id));
+  });
 
   return router;
 }
