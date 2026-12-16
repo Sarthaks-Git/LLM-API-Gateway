@@ -47,7 +47,7 @@ src/
   routes/           HTTP routes
   lib/              shared helpers (errors, logger)
 tests/              Vitest + Supertest
-docs/guides/        milestone write-ups
+docs/               architecture, decisions, workflows, progress, milestone guides
 ```
 
 ## Roadmap
