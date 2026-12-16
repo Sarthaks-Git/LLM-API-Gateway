@@ -9,6 +9,7 @@ import { requestId } from './middleware/requestId.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 import { healthRouter } from './routes/health.routes.js';
 import { adminRouter } from './routes/admin.routes.js';
+import { v1Router } from './routes/v1.routes.js';
 import config from './config/config.js';
 import { isMongoReady } from './config/db.js';
 import { isRedisReady } from './config/redis.js';
@@ -29,7 +30,7 @@ export function createApp({
 
   app.use(healthRouter(checks));
   app.use('/admin', adminRouter({ adminKey }));
-  // Later: app.use('/v1', ...) for the client-facing API.
+  app.use('/v1', v1Router());
 
   app.use(notFound);
   app.use(errorHandler); // must be last
