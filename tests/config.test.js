@@ -4,6 +4,7 @@ import { loadConfig } from '../src/config/config.js';
 const valid = {
   MONGO_URI: 'mongodb://localhost:27017/x',
   REDIS_URL: 'redis://localhost:6379',
+  ADMIN_API_KEY: 'a'.repeat(32),
 };
 
 describe('loadConfig', () => {
@@ -18,6 +19,7 @@ describe('loadConfig', () => {
     const cfg = loadConfig({
       MONGO_URI: 'mongodb+srv://u:p@cluster.example.net/db',
       REDIS_URL: 'rediss://default:p@host:6379',
+      ADMIN_API_KEY: valid.ADMIN_API_KEY,
     });
     expect(cfg.REDIS_URL.startsWith('rediss://')).toBe(true);
   });
@@ -28,6 +30,10 @@ describe('loadConfig', () => {
 
   it('fails fast when a required variable is missing', () => {
     expect(() => loadConfig({ REDIS_URL: valid.REDIS_URL })).toThrow(/MONGO_URI/);
+  });
+
+  it('rejects an admin key that is too short to be safe', () => {
+    expect(() => loadConfig({ ...valid, ADMIN_API_KEY: 'short' })).toThrow(/ADMIN_API_KEY/);
   });
 
   it('rejects malformed values', () => {

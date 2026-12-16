@@ -16,6 +16,10 @@ const envSchema = z.object({
     .regex(/^mongodb(\+srv)?:\/\//, 'must start with mongodb:// or mongodb+srv://'),
   REDIS_URL: z.string().regex(/^rediss?:\/\//, 'must start with redis:// or rediss://'),
   LOG_LEVEL: z.enum(['error', 'warn', 'info', 'debug']).default('info'),
+  // Master token for the /admin API (create projects, issue keys).
+  // 32+ chars so it can't be guessed; generate one with:
+  //   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+  ADMIN_API_KEY: z.string().min(32, 'must be at least 32 characters'),
 });
 
 /**

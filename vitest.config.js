@@ -8,6 +8,7 @@ export default defineConfig({
       NODE_ENV: 'test',
       MONGO_URI: 'mongodb://127.0.0.1:27017/llm_gateway_test',
       REDIS_URL: 'redis://127.0.0.1:6379/1',
+      ADMIN_API_KEY: 'test-admin-key-0123456789abcdefghijklmnop',
     },
   },
 });
