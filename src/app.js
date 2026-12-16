@@ -8,10 +8,15 @@ import express from 'express';
 import { requestId } from './middleware/requestId.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 import { healthRouter } from './routes/health.routes.js';
+import { adminRouter } from './routes/admin.routes.js';
+import config from './config/config.js';
 import { isMongoReady } from './config/db.js';
 import { isRedisReady } from './config/redis.js';
 
-export function createApp({ checks = { mongo: isMongoReady, redis: isRedisReady } } = {}) {
+export function createApp({
+  checks = { mongo: isMongoReady, redis: isRedisReady },
+  adminKey = config.ADMIN_API_KEY,
+} = {}) {
   const app = express();
 
   // Don't advertise "X-Powered-By: Express" to attackers.
@@ -23,7 +28,8 @@ export function createApp({ checks = { mongo: isMongoReady, redis: isRedisReady 
   app.use(express.json({ limit: '1mb' }));
 
   app.use(healthRouter(checks));
-  // Later milestones mount here: /admin (projects, keys) and /v1 (chat).
+  app.use('/admin', adminRouter({ adminKey }));
+  // Later: app.use('/v1', ...) for the client-facing API.
 
   app.use(notFound);
   app.use(errorHandler); // must be last

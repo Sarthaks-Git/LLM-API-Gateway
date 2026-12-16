@@ -1,0 +1,27 @@
+// Request shapes for the /admin API. Zod strips unknown fields, so a client
+// can't sneak in fields like "hash" or "revokedAt".
+import { z } from 'zod';
+import { PROJECT_STATUSES } from '../models/Project.js';
+import { SCOPES } from '../models/ApiKey.js';
+
+const name = z.string().trim().min(1).max(100);
+
+export const createProjectBody = z.object({
+  name,
+  description: z.string().trim().max(500).optional(),
+});
+
+export const updateProjectBody = z
+  .object({
+    name: name.optional(),
+    description: z.string().trim().max(500).optional(),
+    status: z.enum(PROJECT_STATUSES).optional(),
+  })
+  .refine((b) => Object.keys(b).length > 0, { message: 'provide at least one field to update' });
+
+export const createKeyBody = z.object({
+  name,
+  scopes: z.array(z.enum(SCOPES)).min(1).optional(),
+  // Optional expiry, e.g. 30 → the key stops working after 30 days.
+  expiresInDays: z.number().int().min(1).max(365).optional(),
+});
