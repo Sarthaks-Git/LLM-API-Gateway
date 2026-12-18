@@ -17,6 +17,7 @@ import { createRateLimiter } from './services/rateLimiter.js';
 import { createBudgetService } from './services/budget.service.js';
 import { createProviders } from './providers/index.js';
 import { createProviderRouter } from './providers/router.js';
+import { createChaos } from './providers/chaos.js';
 import { createUsageRecorder } from './services/usageRecorder.js';
 import { UsageLog } from './models/UsageLog.js';
 
@@ -34,6 +35,7 @@ export function createApp({
     failureThreshold: config.BREAKER_FAILURE_THRESHOLD,
     cooldownMs: config.BREAKER_COOLDOWN_MS,
   },
+  chaosEnabled = config.CHAOS_ENABLED,
 } = {}) {
   const app = express();
   // Behind N proxies, take the client IP from X-Forwarded-For (used for
@@ -41,7 +43,9 @@ export function createApp({
   app.set('trust proxy', trustProxy);
   const limiter = redis ? createRateLimiter(redis, { prefix: rateLimitOptions.prefix }) : null;
   const budgets = redis ? createBudgetService(redis, { prefix: budgetOptions.prefix }) : null;
-  const router = createProviderRouter({ providers, ...resilience });
+  // With chaos enabled, every adapter is wrapped so failures can be injected.
+  const chaos = chaosEnabled ? createChaos() : null;
+  const router = createProviderRouter({ providers: chaos ? chaos.wrapAll(providers) : providers, ...resilience });
   // server.js flushes this on shutdown.
   app.locals.usageRecorder = usageRecorder;
 
@@ -54,7 +58,7 @@ export function createApp({
   app.use(express.json({ limit: '1mb' }));
 
   app.use(healthRouter(checks));
-  app.use('/admin', adminRouter({ adminKey, budgets, router }));
+  app.use('/admin', adminRouter({ adminKey, budgets, router, chaos }));
   app.use('/v1', v1Router({ router, usageRecorder, limiter, rateLimitOptions, budgets, budgetOptions }));
 
   app.use(notFound);

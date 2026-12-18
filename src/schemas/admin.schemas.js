@@ -63,3 +63,13 @@ export const setProviderKeyBody = z.object({
   // Real provider keys are 30-60 chars; the bounds just reject obvious junk.
   apiKey: z.string().trim().min(10).max(500),
 });
+
+// ---- chaos switch ----
+
+export const chaosParams = z.object({ provider: z.string().min(1).max(50) });
+
+export const chaosBody = z.object({
+  failRate: z.number().min(0).max(1).default(1), // 0.3 = 30% of calls fail
+  failKind: z.enum(['unavailable', 'timeout', 'rate_limited']).default('unavailable'),
+  latencyMs: z.number().int().min(0).max(60_000).default(0),
+});

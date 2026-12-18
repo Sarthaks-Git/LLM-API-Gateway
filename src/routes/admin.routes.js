@@ -10,6 +10,8 @@ import {
   createKeyBody,
   providerParams,
   setProviderKeyBody,
+  chaosParams,
+  chaosBody,
 } from '../schemas/admin.schemas.js';
 import * as projects from '../services/projects.service.js';
 import * as keys from '../services/apiKeys.service.js';
@@ -18,7 +20,7 @@ import * as usage from '../services/usage.service.js';
 import { budgetReport } from '../services/budget.service.js';
 import { AppError } from '../lib/errors.js';
 
-export function adminRouter({ adminKey, budgets = null, router: providerRouter = null }) {
+export function adminRouter({ adminKey, budgets = null, router: providerRouter = null, chaos = null }) {
   const router = Router();
   router.use(adminAuth(adminKey));
 
@@ -112,6 +114,23 @@ export function adminRouter({ adminKey, budgets = null, router: providerRouter =
     if (!removed) throw new AppError(404, 'provider_key_not_found', 'No stored key for this provider');
     res.status(204).end();
   });
+
+  // ---- chaos switch (only exists when CHAOS_ENABLED=true) ----
+  if (chaos) {
+    router.get('/chaos', (req, res) => res.json({ data: chaos.list() }));
+
+    router.put('/chaos/:provider', validate({ params: chaosParams, body: chaosBody }), (req, res) => {
+      const { provider } = req.valid.params;
+      if (!providerRouter?.providers[provider]) throw new AppError(404, 'provider_not_found', 'Unknown provider');
+      chaos.set(provider, req.valid.body);
+      res.json({ data: chaos.list() });
+    });
+
+    router.delete('/chaos', (req, res) => {
+      chaos.clear();
+      res.status(204).end();
+    });
+  }
 
   return router;
 }

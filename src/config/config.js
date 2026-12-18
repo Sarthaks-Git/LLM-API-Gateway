@@ -61,6 +61,8 @@ const envSchema = z.object({
   PROVIDER_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
   BREAKER_FAILURE_THRESHOLD: z.coerce.number().int().min(1).default(5),
   BREAKER_COOLDOWN_MS: z.coerce.number().int().min(1000).default(30_000),
+  // Chaos switch (/admin/chaos) for demos and load tests. NEVER true in production.
+  CHAOS_ENABLED: bool.default('false'),
 });
 
 /**
