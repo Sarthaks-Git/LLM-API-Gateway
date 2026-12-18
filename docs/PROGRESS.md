@@ -8,7 +8,7 @@
 | M3 Usage + cost logging | ✅ Done | 2026-12-18 | [M3](milestones/M3-usage-and-cost.md) |
 | M4 SSE streaming | ✅ Done | 2026-12-18 | [M4](milestones/M4-sse-streaming.md) |
 | M5 Redis rate limits | ✅ Done | 2026-12-18 | [M5](milestones/M5-rate-limiting.md) |
-| M6 Budgets | ⏳ Planned | | |
+| M6 Budgets | ✅ Done | 2026-12-18 | [M6](milestones/M6-budgets.md) |
 | M7 Groq, retries, circuit breaker, failover | ⏳ Planned | | |
 | M8 Dashboard | ⏳ Planned | | |
 | M9 Production: Docker, CI, deploy, load tests | ⏳ Planned | | |
@@ -60,3 +60,11 @@
 - Failed-auth throttling per IP; `TRUST_PROXY`.
 - 157 tests. Live smoke: limit 3/min → 200, 200, 200, 429 (Retry-After 20), 429.
 - **Next (M6):** budgets in USD per project (reserve then settle; warn / downgrade / block with 402).
+
+### 2026-12-18: M6
+- Budget reserve Lua script + budget service (UTC months, `HSETNX` seeding from usage logs, MULTI settle).
+- Project `budget` settings (block / downgrade / warn), validated downgrade model, partial updates.
+- `enforceBudget` middleware: worst-case estimate, 402 `budget_exceeded`, downgrade, warn, `X-Budget-*` headers, settle on close, fail closed.
+- `GET /v1/budget`, `GET /admin/projects/:id/budget`.
+- 174 tests. Live smoke: budget set → `X-Budget-Remaining-Usd` header, `/v1/budget` report.
+- **Next (M7):** Groq adapter, retries with backoff + jitter, circuit breaker, failover between providers, chaos switch.

@@ -1,6 +1,6 @@
 # Security
 
-> Living document: each milestone adds the threats it introduces and how they're handled. Last update: **M5**.
+> Living document: each milestone adds the threats it introduces and how they're handled. Last update: **M6**.
 
 ## Principles
 
@@ -48,11 +48,14 @@
 | T34 | Key scanning / brute force hammering the DB | Failed-auth throttling per IP before the DB lookup | `authKey.js` | M5 |
 | T35 | IP spoofing via `X-Forwarded-For` | Only `TRUST_PROXY` hops trusted (default 0) | `app.js`, `config.js` | M5 |
 | T36 | Redis outage taking the gateway down | Fail-fast client + fail-open option; throttling never locks users out | `rateLimit.js`, `authKey.js` | M5 |
+| T37 | Runaway spend / bill shock | Monthly budgets with atomic reservations; 402, downgrade or warn | `enforceBudget.js`, `budgetReserve.lua` | M6 |
+| T38 | Concurrent requests overspending together | Reservations counted in the atomic check; tested with 50 concurrent reservations | `budgetReserve.lua` | M6 |
+| T39 | Budget bypass during Redis outages | Fail closed for budgeted projects (configurable) | `enforceBudget.js` | M6 |
+| T40 | Downgrading to arbitrary models | `downgradeModel` must be in the catalog | `admin.schemas.js` | M6 |
 | T27 | Expensive report queries | Range limited to 366 days; queries use the `{projectId, createdAt}` index | `schemas/common.js`, `UsageLog.js` | M3 |
 
 ## Known gaps (planned)
 
-- Spending caps in money terms (budgets): **M6**.
 - `ENCRYPTION_KEY` rotation tooling (the `v1:` prefix makes it possible): later.
 - Admin token rotation without redeploy, and an admin audit log: considered for **M8**.
 - Security headers (helmet), CORS policy, `npm audit` in CI: **M9**.

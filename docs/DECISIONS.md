@@ -137,3 +137,20 @@ Each decision is short: **context → options → decision → consequences**. N
 ## ADR-030: Throttle failed API-key attempts per IP
 - **Decision:** `authfail:<ip>` bucket (`AUTH_FAIL_PER_MINUTE`); peek before auth, take on 401; `TRUST_PROXY` hops for real IPs.
 - **Consequences:** Scanners can't hammer Mongo; correct `TRUST_PROXY` is required in production (1 on Render).
+
+## ADR-031: Budgets with reserve → settle in Redis
+- **Options:** Check-then-spend; Mongo `$inc` counters; Redis reservations.
+- **Decision:** Lua script reserves the worst-case estimate (`spent + reserved + estimate ≤ limit`); settle in `MULTI` on response close. UTC calendar months; 40-day key TTL.
+- **Consequences:** No concurrent overspend; overshoot bounded by in-flight estimate errors. Requires Redis for enforcement.
+
+## ADR-032: Usage logs are the source of truth for spend
+- **Decision:** Missing Redis budget keys are re-seeded from `usagelogs` by a single caller (`HSETNX seeded`). Reports fall back to Mongo when Redis is down.
+- **Consequences:** Redis data loss doesn't reset budgets; rows still in the write-behind buffer (≤1 s) may be missed during a re-seed.
+
+## ADR-033: Budget policies block / downgrade / warn, 402 on block
+- **Decision:** Per-project policy; downgrade uses a catalog-validated cheaper model; warn forces the reservation and flags it.
+- **Consequences:** Operators choose between hard caps and graceful degradation; clients get precise status codes and headers.
+
+## ADR-034: Budgets fail closed by default
+- **Decision:** `BUDGET_FAIL_OPEN=false`: if Redis is unavailable, requests of projects WITH a budget get 503 `budget_unavailable`.
+- **Consequences:** Spending promises hold during outages; projects without budgets are unaffected.

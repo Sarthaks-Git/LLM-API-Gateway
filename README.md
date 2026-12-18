@@ -60,7 +60,7 @@ docs/               architecture, decisions, workflows, progress, milestone guid
 |---|---|---|---|
 | GET | `/health`, `/ready` | none | Liveness / readiness |
 | POST, GET | `/admin/projects` | admin token | Create / list projects |
-| GET, PATCH | `/admin/projects/:id` | admin token | Get / update (name, description, status, `limits`) |
+| GET, PATCH | `/admin/projects/:id` | admin token | Get / update (name, description, status, `limits`, `budget`) |
 | POST, GET | `/admin/projects/:id/keys` | admin token | Issue (key shown once) / list keys |
 | POST | `/admin/keys/:id/revoke` | admin token | Revoke a key (idempotent) |
 | GET | `/v1/me` | project API key | Check which project and key you are |
@@ -69,6 +69,8 @@ docs/               architecture, decisions, workflows, progress, milestone guid
 | GET | `/v1/usage` | project API key | Your project's usage and cost (`?from&to`) |
 | GET | `/admin/projects/:id/usage` | admin token | Usage summary per model (`?from&to`) |
 | GET | `/admin/projects/:id/usage/logs` | admin token | Recent request logs (`?limit&status`) |
+| GET | `/v1/budget` | project API key | Your project's budget, spend and remaining (this month) |
+| GET | `/admin/projects/:id/budget` | admin token | Budget status for a project |
 | GET | `/admin/providers` | admin token | Which provider keys are configured (masked) |
 | PUT, DELETE | `/admin/providers/:provider/key` | admin token | Store (encrypted) / remove a provider key |
 
@@ -81,7 +83,7 @@ Errors always look like `{"error":{"code","message","requestId"}}`.
 - [Security](docs/SECURITY.md): threats and mitigations
 - [Workflows](docs/WORKFLOWS.md): setup, dev loop, tests
 - [Progress](docs/PROGRESS.md): milestone log
-- Milestone guides: [M0 Skeleton](docs/milestones/M0-project-skeleton.md) · [M1 Projects + API keys](docs/milestones/M1-projects-and-api-keys.md) · [M2 Providers + chat](docs/milestones/M2-providers-and-chat.md) · [M3 Usage + cost](docs/milestones/M3-usage-and-cost.md) · [M4 SSE streaming](docs/milestones/M4-sse-streaming.md) · [M5 Rate limiting](docs/milestones/M5-rate-limiting.md)
+- Milestone guides: [M0 Skeleton](docs/milestones/M0-project-skeleton.md) · [M1 Projects + API keys](docs/milestones/M1-projects-and-api-keys.md) · [M2 Providers + chat](docs/milestones/M2-providers-and-chat.md) · [M3 Usage + cost](docs/milestones/M3-usage-and-cost.md) · [M4 SSE streaming](docs/milestones/M4-sse-streaming.md) · [M5 Rate limiting](docs/milestones/M5-rate-limiting.md) · [M6 Budgets](docs/milestones/M6-budgets.md)
 
 ## Roadmap
 
@@ -91,7 +93,7 @@ Errors always look like `{"error":{"code","message","requestId"}}`.
 - [x] M3: Usage and cost logging
 - [x] M4: SSE streaming
 - [x] M5: Redis rate limiting
-- [ ] M6: Budgets
+- [x] M6: Budgets
 - [ ] M7: Groq, retries, circuit breaker, failover
 - [ ] M8: Dashboard
 - [ ] M9: Docker, deploy, load tests
