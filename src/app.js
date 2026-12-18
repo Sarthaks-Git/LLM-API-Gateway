@@ -4,6 +4,9 @@
 // lets tests import the app and send fake requests with supertest, with no
 // real port and no real databases. Dependencies like health checks are passed
 // in (dependency injection), so tests can swap in fakes.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { requestId } from './middleware/requestId.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
@@ -20,6 +23,8 @@ import { createProviderRouter } from './providers/router.js';
 import { createChaos } from './providers/chaos.js';
 import { createUsageRecorder } from './services/usageRecorder.js';
 import { UsageLog } from './models/UsageLog.js';
+
+const DASHBOARD_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dashboard/dist');
 
 export function createApp({
   checks = { mongo: isMongoReady, redis: isRedisReady },
@@ -60,6 +65,21 @@ export function createApp({
   app.use(healthRouter(checks));
   app.use('/admin', adminRouter({ adminKey, budgets, router, chaos }));
   app.use('/v1', v1Router({ router, usageRecorder, limiter, rateLimitOptions, budgets, budgetOptions }));
+
+  // The React dashboard (M8), if it has been built (npm run build:dashboard).
+  // Static files only: the page asks for the admin token and calls /admin/* itself.
+  if (fs.existsSync(path.join(DASHBOARD_DIR, 'index.html'))) {
+    app.use(
+      '/dashboard',
+      express.static(DASHBOARD_DIR, {
+        index: 'index.html',
+        // Built assets have content hashes in their names, so they can be cached
+        // for a long time; index.html must always be revalidated to pick up new builds.
+        setHeaders: (res, file) =>
+          res.set('Cache-Control', file.endsWith('.html') ? 'no-cache' : 'public, max-age=31536000, immutable'),
+      }),
+    );
+  }
 
   app.use(notFound);
   app.use(errorHandler); // must be last
