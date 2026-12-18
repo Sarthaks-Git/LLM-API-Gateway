@@ -8,6 +8,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
 import { requestId } from './middleware/requestId.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 import { healthRouter } from './routes/health.routes.js';
@@ -41,6 +43,7 @@ export function createApp({
     cooldownMs: config.BREAKER_COOLDOWN_MS,
   },
   chaosEnabled = config.CHAOS_ENABLED,
+  corsOrigins = config.CORS_ORIGINS,
 } = {}) {
   const app = express();
   // Behind N proxies, take the client IP from X-Forwarded-For (used for
@@ -59,6 +62,42 @@ export function createApp({
 
   // Order matters: middleware runs top to bottom for every request.
   app.use(requestId);
+
+  // Security headers (M9): HSTS, X-Content-Type-Options: nosniff, frame-ancestors 'none',
+  // a Content-Security-Policy for the dashboard (scripts only from our origin), and more.
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'"],
+          imgSrc: ["'self'", 'data:'],
+          connectSrc: ["'self'"],
+          frameAncestors: ["'none'"],
+          objectSrc: ["'none'"],
+          baseUri: ["'none'"],
+          formAction: ["'self'"],
+        },
+      },
+    }),
+  );
+
+  // CORS (M9): only for the listed browser origins. Tokens travel in the
+  // Authorization header (never cookies), so credentials mode stays off.
+  if (corsOrigins.length) {
+    app.use(
+      cors({
+        origin: corsOrigins,
+        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+        allowedHeaders: ['Authorization', 'Content-Type', 'X-Request-Id'],
+        exposedHeaders: ['X-Request-Id', 'Retry-After', 'X-RateLimit-Limit-Requests', 'X-RateLimit-Remaining-Requests',
+          'X-RateLimit-Limit-Tokens', 'X-RateLimit-Remaining-Tokens', 'X-Gateway-Provider', 'X-Gateway-Cost-Usd',
+          'X-Gateway-Latency-Ms', 'X-Gateway-Fallback-From', 'X-Budget-Remaining-Usd', 'X-Budget-Warning', 'X-Budget-Downgraded-From'],
+        maxAge: 600,
+      }),
+    );
+  }
   // Parse JSON bodies, capped at 1 MB so one huge request can't eat all memory.
   app.use(express.json({ limit: '1mb' }));
 

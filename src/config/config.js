@@ -63,6 +63,13 @@ const envSchema = z.object({
   BREAKER_COOLDOWN_MS: z.coerce.number().int().min(1000).default(30_000),
   // Chaos switch (/admin/chaos) for demos and load tests. NEVER true in production.
   CHAOS_ENABLED: bool.default('false'),
+  // Browser origins allowed to call the API (comma-separated), e.g.
+  // "https://app.example.com,https://admin.example.com". Empty = no CORS (server-to-server only).
+  CORS_ORIGINS: z
+    .string()
+    .default('')
+    .transform((s) => s.split(',').map((o) => o.trim()).filter(Boolean))
+    .pipe(z.array(z.url({ protocol: /^https?$/ }))),
 });
 
 /**
