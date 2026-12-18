@@ -43,9 +43,13 @@ src/
   app.js            builds the Express app (no network, testable)
   server.js         connects DBs, starts the server, graceful shutdown
   config/           env validation, MongoDB and Redis connections
-  middleware/       request IDs, error handling (later: auth, rate limits, budgets)
+  middleware/       request IDs, errors, validation, admin + API-key auth
   routes/           HTTP routes
-  lib/              shared helpers (errors, logger)
+  services/         business logic (projects, keys, chat, provider keys)
+  models/           Mongoose models
+  providers/        provider adapters (mock, Gemini), model catalog
+  schemas/          Zod request schemas
+  lib/              shared helpers (errors, logger, crypto, API keys)
 tests/              Vitest + Supertest
 docs/               architecture, decisions, workflows, progress, milestone guides
 ```
@@ -60,6 +64,10 @@ docs/               architecture, decisions, workflows, progress, milestone guid
 | POST, GET | `/admin/projects/:id/keys` | admin token | Issue (key shown once) / list keys |
 | POST | `/admin/keys/:id/revoke` | admin token | Revoke a key (idempotent) |
 | GET | `/v1/me` | project API key | Check which project and key you are |
+| GET | `/v1/models` | project API key | Models you can call |
+| POST | `/v1/chat` | project API key (`chat` scope) | OpenAI-style chat completion (mock, Gemini) |
+| GET | `/admin/providers` | admin token | Which provider keys are configured (masked) |
+| PUT, DELETE | `/admin/providers/:provider/key` | admin token | Store (encrypted) / remove a provider key |
 
 Errors always look like `{"error":{"code","message","requestId"}}`.
 
@@ -70,13 +78,13 @@ Errors always look like `{"error":{"code","message","requestId"}}`.
 - [Security](docs/SECURITY.md): threats and mitigations
 - [Workflows](docs/WORKFLOWS.md): setup, dev loop, tests
 - [Progress](docs/PROGRESS.md): milestone log
-- Milestone guides: [M0 Skeleton](docs/milestones/M0-project-skeleton.md) · [M1 Projects + API keys](docs/milestones/M1-projects-and-api-keys.md)
+- Milestone guides: [M0 Skeleton](docs/milestones/M0-project-skeleton.md) · [M1 Projects + API keys](docs/milestones/M1-projects-and-api-keys.md) · [M2 Providers + chat](docs/milestones/M2-providers-and-chat.md)
 
 ## Roadmap
 
 - [x] M0: Project skeleton, config validation, health/readiness, error format
 - [x] M1: Projects and API keys
-- [ ] M2: Provider adapters (mock, Gemini) and `POST /v1/chat`
+- [x] M2: Provider adapters (mock, Gemini) and `POST /v1/chat`
 - [ ] M3: Usage and cost logging
 - [ ] M4: SSE streaming
 - [ ] M5: Redis rate limiting

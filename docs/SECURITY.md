@@ -1,6 +1,6 @@
 # Security
 
-> Living document: each milestone adds the threats it introduces and how they're handled. Last update: **M1**.
+> Living document: each milestone adds the threats it introduces and how they're handled. Last update: **M2**.
 
 ## Principles
 
@@ -29,9 +29,18 @@
 | T14 | Weak admin secret | Boot fails if `ADMIN_API_KEY` < 32 chars | `config.js` | M1 |
 | T15 | NoSQL injection / CastErrors through ids | ObjectIds validated by regex before any query. Bodies are typed by Zod, so `{"$gt": ""}` is rejected | `schemas/common.js` | M1 |
 | T16 | Lost or compromised key | Instant revoke, optional expiry, disable a whole project | admin API | M1 |
+| T17 | DB leak exposes provider keys | AES-256-GCM encryption at rest; `ENCRYPTION_KEY` only in env; boot fails unless it's 32 bytes | `lib/crypto.js`, `providerKeys.service.js` | M2 |
+| T18 | Tampered ciphertext in DB | GCM auth tag verified on decrypt; tampering throws instead of returning a wrong key | `lib/crypto.js` | M2 |
+| T19 | Provider key exposed via API or logs | Admin responses show only `…last4`; key sent in `x-goog-api-key` header, not URL; never logged | admin routes, `gemini.js` | M2 |
+| T20 | Upstream error details leaking to clients | Provider errors mapped to fixed codes/messages; upstream text logged server-side only | `providers/errors.js`, `chat.service.js` | M2 |
+| T21 | Resource exhaustion from hung providers | Timeout on every provider call (`PROVIDER_TIMEOUT_MS`); call aborted when the client disconnects | `gemini.js`, `v1.routes.js` | M2 |
+| T22 | Calling arbitrary/expensive models; prototype tricks | Model catalog allowlist with `Object.hasOwn`; Zod limits on messages, sizes, `max_tokens`, `temperature` | `catalog.js`, `chat.schemas.js` | M2 |
+| T23 | Unauthorized use of chat | `requireScope('chat')` on `/v1/chat` | `v1.routes.js` | M2 |
 
 ## Known gaps (planned)
 
 - Brute-force / abuse limiting (failed-auth throttling per IP): **M5**.
+- Cost abuse by a valid key (token limits, budgets): **M5/M6**.
+- `ENCRYPTION_KEY` rotation tooling (the `v1:` prefix makes it possible): later.
 - Admin token rotation without redeploy, and an admin audit log: considered for **M8**.
 - Security headers (helmet), CORS policy, `npm audit` in CI: **M9**.

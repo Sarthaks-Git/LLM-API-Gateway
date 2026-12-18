@@ -4,7 +4,7 @@
 |---|---|---|---|
 | M0 Project skeleton | ✅ Done | 2026-12-13 | [M0](milestones/M0-project-skeleton.md) |
 | M1 Projects + API keys | ✅ Done | 2026-12-16 | [M1](milestones/M1-projects-and-api-keys.md) |
-| M2 Provider adapters + `POST /v1/chat` | ⏳ Planned | | |
+| M2 Provider adapters + `POST /v1/chat` | ✅ Done | 2026-12-18 | [M2](milestones/M2-providers-and-chat.md) |
 | M3 Usage + cost logging | ⏳ Planned | | |
 | M4 SSE streaming | ⏳ Planned | | |
 | M5 Redis rate limits | ⏳ Planned | | |
@@ -28,3 +28,12 @@
 - `authKey` middleware, `requireScope`, `GET /v1/me`.
 - 54 tests. Live smoke test passed (create → issue → use → revoke → 401).
 - **Next (M2):** provider adapter interface, mock + Gemini, `POST /v1/chat`, provider keys encrypted with AES-256-GCM.
+
+### 2026-12-18: M2
+- AES-256-GCM helpers and `ENCRYPTION_KEY` config.
+- Provider adapter contract, `ProviderError` kinds, model catalog (prices checked 2026-12-18), mock provider.
+- Gemini adapter over REST `fetch` (mapping, thinking tokens, timeouts, error translation).
+- Provider keys stored encrypted via `/admin/providers/:provider/key` (masked output, env fallback, 30 s cache).
+- `POST /v1/chat` (OpenAI-style) and `GET /v1/models`; client-disconnect aborts the provider call.
+- 104 tests. Live smoke test: mock chat 200, Gemini without key 503 `provider_not_configured`.
+- **Next (M3):** usage logs with cost per request, written off the request path; usage summary endpoint.

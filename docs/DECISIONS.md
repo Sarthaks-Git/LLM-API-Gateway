@@ -67,3 +67,25 @@ Each decision is short: **context → options → decision → consequences**. N
 - **Options:** Mocks, mongodb-memory-server, a real Mongo test DB.
 - **Decision:** A real local Mongo (`llm_gateway_test`), with test files run serially.
 - **Consequences:** Indexes and driver errors are tested for real. CI needs a Mongo service container (M9).
+
+## ADR-015: Adapter pattern for providers, plain fetch instead of SDKs
+- **Context:** Gemini and Groq have different request, response and error formats. More providers may follow.
+- **Decision:** One adapter per provider behind a single `chat()` contract and a closed set of `ProviderError` kinds. Adapters call REST with Node's built-in `fetch`, injected for tests.
+- **Consequences:** Routes never branch on provider. New providers are one file. No SDK dependencies; we own the wire format (needed for streaming in M4).
+
+## ADR-016: OpenAI-compatible chat API
+- **Decision:** `POST /v1/chat` accepts and returns the OpenAI Chat Completions shape (`messages`, `max_tokens`, `choices`, `usage`).
+- **Consequences:** Existing client libraries and habits work. We add only a `provider` field and two headers.
+
+## ADR-017: Model catalog as an allowlist with prices
+- **Decision:** Public model ids map to `{provider, upstream, price}` in `src/providers/catalog.js`. Unknown ids → 400 `unknown_model`.
+- **Consequences:** Clients can't make us call arbitrary (expensive) models. Every request can be priced (M3). Price changes are a one-file edit.
+
+## ADR-018: Provider keys encrypted with AES-256-GCM, env fallback
+- **Options:** Env vars only; plaintext in DB; encrypted in DB; a cloud secret manager.
+- **Decision:** Admin API stores keys as `v1:iv:tag:ciphertext` with `ENCRYPTION_KEY` from the environment; env vars are a fallback. Decrypted keys are cached in memory for 30 s.
+- **Consequences:** Rotation without redeploy; a DB dump alone is useless. Losing `ENCRYPTION_KEY` means re-entering provider keys. A secret manager (KMS) would be the next step at larger scale.
+
+## ADR-019: Provider failures map to 502/503/504, never to the client's 401
+- **Decision:** `auth`→502, `rate_limited`→503, `timeout`→504, `unavailable`→502, `bad_request`→400, `not_configured`→503. Upstream messages are logged, not returned.
+- **Consequences:** Clients aren't misled about their own credentials; no internal details leak; `retryable` is ready for M7.
