@@ -1,6 +1,6 @@
 # Security
 
-> Living document: each milestone adds the threats it introduces and how they're handled. Last update: **M3**.
+> Living document: each milestone adds the threats it introduces and how they're handled. Last update: **M4**.
 
 ## Principles
 
@@ -39,6 +39,10 @@
 | T24 | Reading another project's usage (IDOR) | `/v1/usage` derives the project from the authenticated key, not from input | `v1.routes.js` | M3 |
 | T25 | Memory exhaustion while the DB is down | Usage queue capped at 10,000 rows (drop oldest) | `usageRecorder.js` | M3 |
 | T26 | Unbounded log growth / storing data forever | TTL index deletes usage rows after `USAGE_RETENTION_DAYS`; no prompts or answers are stored, only counts | `UsageLog.js` | M3 |
+| T28 | Memory exhaustion from slow streaming clients | Backpressure: wait for `'drain'` before pulling more from the provider | `lib/sse.js`, `chatStream.js` | M4 |
+| T29 | Paying for abandoned streams / leaked upstream sockets | Client disconnect aborts the provider request (generator `finally`) | `chatStream.js`, `gemini.js` | M4 |
+| T30 | Hung streams holding connections | Idle timeout per stream | `gemini.js` | M4 |
+| T31 | Internal errors leaking mid-stream | Mid-stream failures send only `{code,message,requestId}`; stacks stay in server logs | `chatStream.js` | M4 |
 | T27 | Expensive report queries | Range limited to 366 days; queries use the `{projectId, createdAt}` index | `schemas/common.js`, `UsageLog.js` | M3 |
 
 ## Known gaps (planned)

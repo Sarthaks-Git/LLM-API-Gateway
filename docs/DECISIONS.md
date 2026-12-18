@@ -107,3 +107,16 @@ Each decision is short: **context → options → decision → consequences**. N
 ## ADR-023: TTL index for retention
 - **Decision:** `usagelogs.createdAt` TTL index, `USAGE_RETENTION_DAYS` (default 90).
 - **Consequences:** Bounded storage with no cron job; changing the retention requires updating the index (`collMod`) on existing deployments.
+
+## ADR-024: SSE with OpenAI-style chunks for streaming
+- **Options:** WebSockets, long polling, SSE.
+- **Decision:** SSE, emitting `chat.completion.chunk` events, a final chunk with `usage`, then `data: [DONE]`.
+- **Consequences:** Works through standard HTTP infrastructure and OpenAI client libraries. One-way only (fine for completions).
+
+## ADR-025: Commit the stream only after the first upstream event
+- **Decision:** `openChatStream` awaits the first event before headers are flushed. Errors after that are SSE `error` events.
+- **Consequences:** Most failures keep proper HTTP statuses; clients must treat a stream without `[DONE]` as failed.
+
+## ADR-026: Idle timeout for streams, estimated usage when interrupted
+- **Decision:** Streams abort after `PROVIDER_TIMEOUT_MS` without data (reset per chunk). If no final usage arrives, log an estimate (chars ÷ 4).
+- **Consequences:** Long answers aren't cut off; stalls are. Interrupted streams are never logged as free.

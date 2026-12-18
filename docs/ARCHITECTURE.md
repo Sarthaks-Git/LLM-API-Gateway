@@ -1,6 +1,6 @@
 # Architecture
 
-> Living document: updated at the end of every milestone. Last update: **M3**.
+> Living document: updated at the end of every milestone. Last update: **M4**.
 
 ## 1. What the system is
 
@@ -30,6 +30,7 @@ flowchart LR
 | | | `/admin/*` (projects, keys), `/v1/me` | M1 |
 | | | `/v1/chat`, `/v1/models`, `/admin/providers` | M2 |
 | | | `/v1/usage`, `/admin/projects/:id/usage`, `/admin/projects/:id/usage/logs` | M3 |
+| | | `chatStream.js`: `stream: true` → SSE | M4 |
 | Services | `src/services/` | Business rules: projects, API keys, authentication | M1 |
 | | | `chat.service` (route model → adapter → OpenAI format), `providerKeys.service` | M2 |
 | | | `usageRecorder` (batched write-behind), `usage.service` (aggregation reports) | M3 |
@@ -37,11 +38,13 @@ flowchart LR
 | | | `ProviderCredential` (encrypted provider keys) | M2 |
 | | | `UsageLog` (one row per chat attempt, TTL retention) | M3 |
 | Providers | `src/providers/` | Adapter contract, `ProviderError` kinds, model catalog, mock + Gemini adapters, registry | M2 |
+| | | `stream()` async generators (Gemini `?alt=sse`, idle timeout) | M4 |
 | Schemas | `src/schemas/` | Zod request schemas | M1 |
 | Shared lib | `src/lib/` | Logger, `AppError` | M0 |
 | | | `apiKeys` (generate/hash/safeEqual), `bearer` | M1 |
 | | | `crypto` (AES-256-GCM encrypt/decrypt/mask) | M2 |
 | | | `cost` (integer nano-USD) · middleware `trackUsage` | M3 |
+| | | `sse` (parser + backpressure-aware writer) | M4 |
 
 ## 3. Request pipeline (order matters)
 
@@ -85,6 +88,7 @@ Layering: **routes** (HTTP only) → **services** (business rules, throw `AppErr
 - **Providers:** every adapter implements `chat(request, {apiKey, signal}) → {content, finishReason, usage}` and throws only `ProviderError` with a `kind` (`auth`, `rate_limited`, `timeout`, `unavailable`, `bad_request`, `not_configured`). Kinds map to 502/503/504/400 for clients; upstream text is logged, never forwarded.
 - **Money:** integer nano-USD (`costNanoUsd`) everywhere; converted to `costUsd` only in responses.
 - **Usage logging:** `trackUsage` records every authenticated chat outcome on `res 'close'`; rows are batched (1 s / 100 rows) and flushed on shutdown.
+- **Streaming:** adapters expose `stream()` yielding `delta`… then one `done {finishReason, usage}`. The gateway waits for the first event before sending SSE headers (so early failures keep real status codes); later failures become `event: error` without `[DONE]`. Heartbeat `: ping` every 15 s; `X-Accel-Buffering: no`.
 - **Chat format:** OpenAI Chat Completions request/response shape, plus a `provider` field and `X-Gateway-Provider` / `X-Gateway-Latency-Ms` headers.
 
 ## 6. Trust boundaries
