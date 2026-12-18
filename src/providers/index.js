@@ -4,10 +4,12 @@
 import config from '../config/config.js';
 import { createMockProvider } from './mock.js';
 import { createGeminiProvider } from './gemini.js';
+import { createOpenAICompatibleProvider, GROQ_BASE_URL } from './openaiCompatible.js';
 
 export function createProviders({ timeoutMs = config.PROVIDER_TIMEOUT_MS } = {}) {
   return {
     mock: createMockProvider(),
     gemini: createGeminiProvider({ timeoutMs }),
+    groq: createOpenAICompatibleProvider({ name: 'groq', baseUrl: GROQ_BASE_URL, timeoutMs }),
   };
 }

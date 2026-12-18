@@ -18,7 +18,7 @@ export const MODELS = {
   'gemini-3.1-flash-lite': { provider: 'gemini', upstream: 'gemini-3.1-flash-lite', price: { input: 0.25, output: 1.5 } },
   'gemini-3-flash-preview': { provider: 'gemini', upstream: 'gemini-3-flash-preview', price: { input: 0.5, output: 3.0 } },
 
-  // Groq (OpenAI-compatible API), added in M7
+  // Groq (OpenAI-compatible API)
   'gpt-oss-20b': { provider: 'groq', upstream: 'openai/gpt-oss-20b', price: { input: 0.17, output: 0.36 } },
   'gpt-oss-120b': { provider: 'groq', upstream: 'openai/gpt-oss-120b', price: { input: 0.33, output: 0.71 } },
   'llama-3.1-8b-instant': { provider: 'groq', upstream: 'llama-3.1-8b-instant', price: { input: 0.05, output: 0.08, estimated: true } },
