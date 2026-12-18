@@ -13,10 +13,12 @@ import { v1Router } from './routes/v1.routes.js';
 import config from './config/config.js';
 import { isMongoReady } from './config/db.js';
 import { isRedisReady } from './config/redis.js';
+import { createProviders } from './providers/index.js';
 
 export function createApp({
   checks = { mongo: isMongoReady, redis: isRedisReady },
   adminKey = config.ADMIN_API_KEY,
+  providers = createProviders(),
 } = {}) {
   const app = express();
 
@@ -30,7 +32,7 @@ export function createApp({
 
   app.use(healthRouter(checks));
   app.use('/admin', adminRouter({ adminKey }));
-  app.use('/v1', v1Router());
+  app.use('/v1', v1Router({ providers }));
 
   app.use(notFound);
   app.use(errorHandler); // must be last
