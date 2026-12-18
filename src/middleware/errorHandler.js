@@ -31,8 +31,10 @@ export function errorHandler(err, req, res, next) {
     message = 'Request body is too large';
   }
 
-  if (status >= 500) {
-    // Unexpected bug: log details server-side, but never leak stack traces to clients.
+  // Only UNEXPECTED errors (bugs) get logged with a stack trace. An AppError
+  // with a 5xx status (e.g. provider down) was raised on purpose and already
+  // logged where it happened. Stack traces never go to clients.
+  if (status >= 500 && !(err instanceof AppError)) {
     logger.error('unhandled error', { requestId: req.id, name: err.name, stack: err.stack });
   }
 
