@@ -8,6 +8,8 @@ import { listModels } from '../providers/catalog.js';
 import { runChat, toChatCompletion } from '../services/chat.service.js';
 import { trackUsage } from '../middleware/trackUsage.js';
 import { costNanoUsd, nanoToUsd } from '../lib/cost.js';
+import { rangeQuery } from '../schemas/common.js';
+import { summarizeUsage } from '../services/usage.service.js';
 
 /** An AbortSignal that fires if the client hangs up before we answer. */
 function clientGoneSignal(res) {
@@ -37,6 +39,12 @@ export function v1Router({ providers, usageRecorder }) {
   // Models a client can ask for (only those whose provider is wired up).
   router.get('/models', (req, res) => {
     res.json({ object: 'list', data: listModels().filter((m) => providers[m.provider]) });
+  });
+
+  // A client can see its OWN project's usage (never another project's:
+  // the project id comes from the authenticated key, not from the URL).
+  router.get('/usage', validate({ query: rangeQuery }), async (req, res) => {
+    res.json(await summarizeUsage(req.auth.projectId, req.valid.query));
   });
 
   // trackUsage goes BEFORE validation so even rejected requests are logged.

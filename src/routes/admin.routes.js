@@ -3,7 +3,7 @@
 import { Router } from 'express';
 import { adminAuth } from '../middleware/adminAuth.js';
 import { validate } from '../middleware/validate.js';
-import { idParams, listQuery } from '../schemas/common.js';
+import { idParams, listQuery, rangeQuery, usageLogsQuery } from '../schemas/common.js';
 import {
   createProjectBody,
   updateProjectBody,
@@ -14,6 +14,7 @@ import {
 import * as projects from '../services/projects.service.js';
 import * as keys from '../services/apiKeys.service.js';
 import * as providerKeys from '../services/providerKeys.service.js';
+import * as usage from '../services/usage.service.js';
 import { AppError } from '../lib/errors.js';
 
 export function adminRouter({ adminKey }) {
@@ -65,6 +66,20 @@ export function adminRouter({ adminKey }) {
   router.post('/keys/:id/revoke', validate({ params: idParams }), async (req, res) => {
     res.json(await keys.revokeKey(req.valid.params.id));
   });
+
+  // ---- usage ----
+
+  router.get('/projects/:id/usage', validate({ params: idParams, query: rangeQuery }), async (req, res) => {
+    res.json(await usage.summarizeUsage(req.valid.params.id, req.valid.query));
+  });
+
+  router.get(
+    '/projects/:id/usage/logs',
+    validate({ params: idParams, query: usageLogsQuery }),
+    async (req, res) => {
+      res.json({ data: await usage.listUsageLogs(req.valid.params.id, req.valid.query) });
+    },
+  );
 
   // ---- provider keys (the gateway's own Gemini/Groq keys) ----
   // Responses only ever contain a masked hint ("…a1B2"), never the key.
