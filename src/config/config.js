@@ -7,6 +7,9 @@
 import 'dotenv/config';
 import { z } from 'zod';
 
+// An empty value (e.g. "GEMINI_API_KEY=" in .env) means "not set".
+const optionalSecret = z.preprocess((v) => (v === '' ? undefined : v), z.string().optional());
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   // z.coerce turns the string "3000" into the number 3000.
@@ -20,6 +23,17 @@ const envSchema = z.object({
   // 32+ chars so it can't be guessed; generate one with:
   //   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
   ADMIN_API_KEY: z.string().min(32, 'must be at least 32 characters'),
+  // 32 random bytes, base64 (44 chars). Encrypts provider API keys stored in Mongo.
+  //   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+  ENCRYPTION_KEY: z
+    .string()
+    .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes, base64-encoded'),
+  // Optional provider keys. A key stored through the admin API (encrypted in
+  // Mongo) takes priority; these env values are a fallback for simple deploys.
+  GEMINI_API_KEY: optionalSecret,
+  GROQ_API_KEY: optionalSecret,
+  // How long to wait for a provider before giving up (ms).
+  PROVIDER_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(30000),
 });
 
 /**

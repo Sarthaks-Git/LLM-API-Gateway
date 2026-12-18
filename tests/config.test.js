@@ -5,6 +5,7 @@ const valid = {
   MONGO_URI: 'mongodb://localhost:27017/x',
   REDIS_URL: 'redis://localhost:6379',
   ADMIN_API_KEY: 'a'.repeat(32),
+  ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
 };
 
 describe('loadConfig', () => {
@@ -20,6 +21,7 @@ describe('loadConfig', () => {
       MONGO_URI: 'mongodb+srv://u:p@cluster.example.net/db',
       REDIS_URL: 'rediss://default:p@host:6379',
       ADMIN_API_KEY: valid.ADMIN_API_KEY,
+      ENCRYPTION_KEY: valid.ENCRYPTION_KEY,
     });
     expect(cfg.REDIS_URL.startsWith('rediss://')).toBe(true);
   });
@@ -34,6 +36,11 @@ describe('loadConfig', () => {
 
   it('rejects an admin key that is too short to be safe', () => {
     expect(() => loadConfig({ ...valid, ADMIN_API_KEY: 'short' })).toThrow(/ADMIN_API_KEY/);
+  });
+
+  it('requires a 32-byte base64 ENCRYPTION_KEY', () => {
+    expect(() => loadConfig({ ...valid, ENCRYPTION_KEY: 'too-short' })).toThrow(/ENCRYPTION_KEY/);
+    expect(loadConfig(valid).PROVIDER_TIMEOUT_MS).toBe(30000);
   });
 
   it('rejects malformed values', () => {
