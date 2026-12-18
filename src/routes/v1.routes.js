@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import { createAuthKey, requireScope } from '../middleware/authKey.js';
 import { rateLimit } from '../middleware/rateLimit.js';
+import { enforceBudget } from '../middleware/enforceBudget.js';
 import { validate } from '../middleware/validate.js';
 import { chatBody } from '../schemas/chat.schemas.js';
 import { listModels } from '../providers/catalog.js';
@@ -11,6 +12,7 @@ import { handleChatStream } from './chatStream.js';
 import { costNanoUsd, nanoToUsd } from '../lib/cost.js';
 import { rangeQuery } from '../schemas/common.js';
 import { summarizeUsage } from '../services/usage.service.js';
+import { budgetReport } from '../services/budget.service.js';
 
 /** An AbortSignal that fires if the client hangs up before we answer. */
 function clientGoneSignal(res) {
@@ -24,7 +26,7 @@ function clientGoneSignal(res) {
   return controller.signal;
 }
 
-export function v1Router({ providers, usageRecorder, limiter, rateLimitOptions }) {
+export function v1Router({ providers, usageRecorder, limiter, rateLimitOptions, budgets = null, budgetOptions = {} }) {
   const router = Router();
   router.use(createAuthKey({ limiter, authFailPerMinute: rateLimitOptions.authFailPerMinute }));
 
@@ -48,14 +50,19 @@ export function v1Router({ providers, usageRecorder, limiter, rateLimitOptions }
     res.json(await summarizeUsage(req.auth.projectId, req.valid.query));
   });
 
+  router.get('/budget', async (req, res) => {
+    res.json(await budgetReport(budgets, req.auth.projectId, req.auth.budget));
+  });
+
   // trackUsage goes BEFORE validation so even rejected requests are logged.
-  // Order: log everything → check permission → check limits → validate → run.
+  // Order: log everything → permission → rate limits → validate → budget → run.
   router.post(
     '/chat',
     trackUsage(usageRecorder),
     requireScope('chat'),
     rateLimit(limiter, { failOpen: rateLimitOptions.failOpen }),
     validate({ body: chatBody }),
+    enforceBudget(budgets, budgetOptions),
     async (req, res) => {
       const body = req.valid.body;
       const signal = clientGoneSignal(res);

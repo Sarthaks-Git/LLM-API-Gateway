@@ -1,7 +1,8 @@
 // Request shapes for the /admin API. Zod strips unknown fields, so a client
 // can't sneak in fields like "hash" or "revokedAt".
 import { z } from 'zod';
-import { PROJECT_STATUSES } from '../models/Project.js';
+import { PROJECT_STATUSES, BUDGET_POLICIES } from '../models/Project.js';
+import { getModel } from '../providers/catalog.js';
 import { SCOPES } from '../models/ApiKey.js';
 import { KEYED_PROVIDERS } from '../models/ProviderCredential.js';
 
@@ -15,10 +16,26 @@ const limits = z
   })
   .strict(); // typo'd limit names are an error, not silently ignored
 
+const budget = z
+  .object({
+    monthlyUsd: z.number().min(0).max(1_000_000).nullable().optional(), // null removes the budget
+    policy: z.enum(BUDGET_POLICIES).optional(),
+    warnAtPercent: z.number().int().min(1).max(100).optional(),
+    downgradeModel: z
+      .string()
+      .refine((m) => getModel(m) !== null, 'must be a model from GET /v1/models')
+      .nullable()
+      .optional(),
+  })
+  .strict();
+// (The rule "downgrade needs a downgradeModel" depends on what's already stored,
+// so it's checked in projects.service, not here.)
+
 export const createProjectBody = z.object({
   name,
   description: z.string().trim().max(500).optional(),
   limits: limits.optional(),
+  budget: budget.optional(),
 });
 
 export const updateProjectBody = z
@@ -27,6 +44,7 @@ export const updateProjectBody = z
     description: z.string().trim().max(500).optional(),
     status: z.enum(PROJECT_STATUSES).optional(),
     limits: limits.optional(),
+    budget: budget.optional(),
   })
   .refine((b) => Object.keys(b).length > 0, { message: 'provide at least one field to update' });
 

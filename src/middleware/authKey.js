@@ -8,7 +8,7 @@ import { AppError } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
 import { getBearerToken } from '../lib/bearer.js';
 import { authenticateKey } from '../services/apiKeys.service.js';
-import { effectiveLimits } from '../services/projects.service.js';
+import { effectiveLimits, publicBudget } from '../services/projects.service.js';
 
 /**
  * Builds the auth middleware. With a rate limiter it also THROTTLES FAILED
@@ -67,6 +67,7 @@ async function authenticate(req, res) {
       projectId: String(project._id),
       projectName: project.name,
       limits: effectiveLimits(project),
+      budget: publicBudget(project),
     };
   } catch (err) {
     if (err instanceof AppError && err.status === 401) {

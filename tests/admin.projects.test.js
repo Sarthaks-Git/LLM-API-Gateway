@@ -21,11 +21,12 @@ describe('/admin/projects', () => {
     const res = await admin('post', '/admin/projects').send({ name: 'support-bot', description: 'FAQ bot', __v: 9 });
     expect(res.status).toBe(201);
     expect(Object.keys(res.body).sort()).toEqual([
-      'createdAt', 'description', 'id', 'limits', 'name', 'status', 'updatedAt',
+      'budget', 'createdAt', 'description', 'id', 'limits', 'name', 'status', 'updatedAt',
     ]);
     expect(res.body).toMatchObject({ name: 'support-bot', status: 'active' });
     // No limits set → the server defaults apply (DEFAULT_RPM=60, DEFAULT_TPM=100000).
     expect(res.body.limits).toEqual({ requestsPerMinute: 60, tokensPerMinute: 100000 });
+    expect(res.body.budget).toBeNull(); // no budget unless one is set
   });
 
   it('sets limits on create, updates one without resetting the other, and null resets to default', async () => {

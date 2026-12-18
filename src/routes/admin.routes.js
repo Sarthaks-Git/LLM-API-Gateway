@@ -15,9 +15,10 @@ import * as projects from '../services/projects.service.js';
 import * as keys from '../services/apiKeys.service.js';
 import * as providerKeys from '../services/providerKeys.service.js';
 import * as usage from '../services/usage.service.js';
+import { budgetReport } from '../services/budget.service.js';
 import { AppError } from '../lib/errors.js';
 
-export function adminRouter({ adminKey }) {
+export function adminRouter({ adminKey, budgets = null }) {
   const router = Router();
   router.use(adminAuth(adminKey));
 
@@ -80,6 +81,11 @@ export function adminRouter({ adminKey }) {
       res.json({ data: await usage.listUsageLogs(req.valid.params.id, req.valid.query) });
     },
   );
+
+  router.get('/projects/:id/budget', validate({ params: idParams }), async (req, res) => {
+    const project = await projects.getProjectOrThrow(req.valid.params.id);
+    res.json(await budgetReport(budgets, req.valid.params.id, projects.publicBudget(project)));
+  });
 
   // ---- provider keys (the gateway's own Gemini/Groq keys) ----
   // Responses only ever contain a masked hint ("…a1B2"), never the key.

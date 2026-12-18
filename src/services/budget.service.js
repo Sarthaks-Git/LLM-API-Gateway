@@ -11,6 +11,8 @@
 import { readFileSync } from 'node:fs';
 import mongoose from 'mongoose';
 import { UsageLog } from '../models/UsageLog.js';
+import { NANO_PER_USD, nanoToUsd } from '../lib/cost.js';
+import { logger } from '../lib/logger.js';
 
 const LUA = readFileSync(new URL('../lib/lua/budgetReserve.lua', import.meta.url), 'utf8');
 const KEY_TTL_SECONDS = 40 * 24 * 60 * 60; // a month plus margin
@@ -84,5 +86,34 @@ export function createBudgetService(redis, { prefix = 'budget:' } = {}) {
       const h = await redis.hgetall(keyOf(projectId, month));
       return { month, spentNano: Number(h.spent ?? 0), reservedNano: Number(h.reserved ?? 0) };
     },
+  };
+}
+
+export const usdToNano = (usd) => Math.round(usd * NANO_PER_USD);
+
+/**
+ * Budget report for a project. Uses the live Redis counters when available,
+ * otherwise falls back to the durable usage logs (no reservations then).
+ */
+export async function budgetReport(budgets, projectId, settings) {
+  let st = null;
+  if (budgets) {
+    st = await budgets.status(projectId).catch((err) => {
+      logger.warn('budget status from redis failed, using usage logs', { name: err.name });
+      return null;
+    });
+  }
+  if (!st) {
+    const month = monthOf();
+    st = { month, spentNano: await spentFromLogs(projectId, month), reservedNano: 0 };
+  }
+  const limitNano = settings ? usdToNano(settings.monthlyUsd) : null;
+  return {
+    month: st.month,
+    budget: settings,
+    spentUsd: nanoToUsd(st.spentNano),
+    reservedUsd: nanoToUsd(st.reservedNano),
+    remainingUsd: limitNano === null ? null : nanoToUsd(Math.max(0, limitNano - st.spentNano - st.reservedNano)),
+    usedPercent: limitNano ? Math.round((st.spentNano / limitNano) * 1000) / 10 : null,
   };
 }

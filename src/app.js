@@ -14,6 +14,7 @@ import config from './config/config.js';
 import { isMongoReady } from './config/db.js';
 import { isRedisReady, getRedis } from './config/redis.js';
 import { createRateLimiter } from './services/rateLimiter.js';
+import { createBudgetService } from './services/budget.service.js';
 import { createProviders } from './providers/index.js';
 import { createUsageRecorder } from './services/usageRecorder.js';
 import { UsageLog } from './models/UsageLog.js';
@@ -26,12 +27,14 @@ export function createApp({
   redis = getRedis(),
   rateLimitOptions = { failOpen: config.RATE_LIMIT_FAIL_OPEN, authFailPerMinute: config.AUTH_FAIL_PER_MINUTE },
   trustProxy = config.TRUST_PROXY,
+  budgetOptions = { failOpen: config.BUDGET_FAIL_OPEN, defaultMaxTokens: config.BUDGET_DEFAULT_MAX_TOKENS },
 } = {}) {
   const app = express();
   // Behind N proxies, take the client IP from X-Forwarded-For (used for
   // failed-auth throttling). 0 = no proxy: use the socket address.
   app.set('trust proxy', trustProxy);
   const limiter = redis ? createRateLimiter(redis, { prefix: rateLimitOptions.prefix }) : null;
+  const budgets = redis ? createBudgetService(redis, { prefix: budgetOptions.prefix }) : null;
   // server.js flushes this on shutdown.
   app.locals.usageRecorder = usageRecorder;
 
@@ -44,8 +47,8 @@ export function createApp({
   app.use(express.json({ limit: '1mb' }));
 
   app.use(healthRouter(checks));
-  app.use('/admin', adminRouter({ adminKey }));
-  app.use('/v1', v1Router({ providers, usageRecorder, limiter, rateLimitOptions }));
+  app.use('/admin', adminRouter({ adminKey, budgets }));
+  app.use('/v1', v1Router({ providers, usageRecorder, limiter, rateLimitOptions, budgets, budgetOptions }));
 
   app.use(notFound);
   app.use(errorHandler); // must be last

@@ -3,6 +3,11 @@
 import mongoose from 'mongoose';
 
 export const PROJECT_STATUSES = ['active', 'disabled'];
+// What happens when a request would exceed the monthly budget:
+//   block     → 402 Payment Required
+//   downgrade → switch to a cheaper model (budget.downgradeModel), 402 if even that doesn't fit
+//   warn      → allow, but flag it in a response header
+export const BUDGET_POLICIES = ['block', 'downgrade', 'warn'];
 
 const projectSchema = new mongoose.Schema(
   {
@@ -16,6 +21,13 @@ const projectSchema = new mongoose.Schema(
     limits: {
       requestsPerMinute: { type: Number, min: 1, max: 1_000_000, default: null },
       tokensPerMinute: { type: Number, min: 1, max: 1_000_000_000, default: null },
+    },
+    // Monthly spending cap in USD (calendar month, UTC). null = no budget.
+    budget: {
+      monthlyUsd: { type: Number, min: 0, max: 1_000_000, default: null },
+      policy: { type: String, enum: BUDGET_POLICIES, default: 'block' },
+      warnAtPercent: { type: Number, min: 1, max: 100, default: 80 },
+      downgradeModel: { type: String, default: null },
     },
   },
   { timestamps: true }, // adds createdAt + updatedAt automatically

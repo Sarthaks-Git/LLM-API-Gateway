@@ -51,6 +51,12 @@ const envSchema = z.object({
   // so req.ip is the real client IP from X-Forwarded-For, not the proxy's.
   // Never set it higher than the real number: clients could then spoof their IP.
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
+  // Budgets: if Redis is down, false = refuse requests of projects that HAVE a
+  // budget (money is strict), true = allow them unchecked.
+  BUDGET_FAIL_OPEN: bool.default('false'),
+  // When a request has no max_tokens, assume this many output tokens for the
+  // budget reservation (the actual cost is settled afterwards anyway).
+  BUDGET_DEFAULT_MAX_TOKENS: z.coerce.number().int().min(1).default(1024),
 });
 
 /**

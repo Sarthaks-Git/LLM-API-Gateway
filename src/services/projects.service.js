@@ -14,6 +14,7 @@ export function toPublicProject(p) {
     description: p.description,
     status: p.status,
     limits: effectiveLimits(p),
+    budget: publicBudget(p),
     createdAt: p.createdAt,
     updatedAt: p.updatedAt,
   };
@@ -27,15 +28,32 @@ export function effectiveLimits(p) {
   };
 }
 
+/** Budget settings, or null when the project has no budget. */
+export function publicBudget(p) {
+  const b = p.budget;
+  if (b?.monthlyUsd === null || b?.monthlyUsd === undefined) return null;
+  return {
+    monthlyUsd: b.monthlyUsd,
+    policy: b.policy ?? 'block',
+    warnAtPercent: b.warnAtPercent ?? 80,
+    downgradeModel: b.downgradeModel ?? null,
+  };
+}
+
 /**
  * { limits: { tokensPerMinute: 5 } } → { 'limits.tokensPerMinute': 5 }
- * Without this, updating ONE limit would replace the whole `limits` object and
- * silently reset the other one.
+ * Without this, updating ONE nested field would replace the whole object
+ * (`limits` or `budget`) and silently reset the others.
  */
 function toDottedUpdate(changes) {
-  const { limits, ...rest } = changes;
-  const out = { ...rest };
-  for (const [k, v] of Object.entries(limits ?? {})) out[`limits.${k}`] = v;
+  const out = {};
+  for (const [k, v] of Object.entries(changes)) {
+    if (k === 'limits' || k === 'budget') {
+      for (const [sub, val] of Object.entries(v)) out[`${k}.${sub}`] = val;
+    } else {
+      out[k] = v;
+    }
+  }
   return out;
 }
 
@@ -46,7 +64,13 @@ function rethrowDuplicate(err) {
   throw err;
 }
 
+const needsDowngradeModel = () =>
+  new AppError(400, 'validation_error', 'policy "downgrade" needs a downgradeModel', [
+    { field: 'body.budget.downgradeModel', message: 'required when policy is "downgrade"' },
+  ]);
+
 export async function createProject(data) {
+  if (data.budget?.policy === 'downgrade' && !data.budget.downgradeModel) throw needsDowngradeModel();
   // No "check if the name exists, then insert": two requests could both pass
   // that check. The unique index decides atomically, and we translate its error.
   const project = await Project.create(data).catch(rethrowDuplicate);
@@ -69,6 +93,11 @@ export async function getProject(id) {
 }
 
 export async function updateProject(id, changes) {
+  // A budget switched to "downgrade" must end up with a downgrade model.
+  if (changes.budget?.policy === 'downgrade' && changes.budget.downgradeModel === undefined) {
+    const current = await getProjectOrThrow(id);
+    if (!current.budget?.downgradeModel) throw needsDowngradeModel();
+  }
   const project = await Project.findByIdAndUpdate(id, toDottedUpdate(changes), {
     returnDocument: 'after', // return the updated document, not the old one
     runValidators: true, // apply the schema rules to updates too
