@@ -7,6 +7,7 @@
 import { AppError } from '../lib/errors.js';
 import { getBearerToken } from '../lib/bearer.js';
 import { authenticateKey } from '../services/apiKeys.service.js';
+import { effectiveLimits } from '../services/projects.service.js';
 
 export async function authKey(req, res, next) {
   const token = getBearerToken(req);
@@ -25,6 +26,7 @@ export async function authKey(req, res, next) {
       scopes: key.scopes,
       projectId: String(project._id),
       projectName: project.name,
+      limits: effectiveLimits(project),
     };
   } catch (err) {
     if (err instanceof AppError && err.status === 401) {

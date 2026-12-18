@@ -21,9 +21,29 @@ describe('/admin/projects', () => {
     const res = await admin('post', '/admin/projects').send({ name: 'support-bot', description: 'FAQ bot', __v: 9 });
     expect(res.status).toBe(201);
     expect(Object.keys(res.body).sort()).toEqual([
-      'createdAt', 'description', 'id', 'name', 'status', 'updatedAt',
+      'createdAt', 'description', 'id', 'limits', 'name', 'status', 'updatedAt',
     ]);
     expect(res.body).toMatchObject({ name: 'support-bot', status: 'active' });
+    // No limits set → the server defaults apply (DEFAULT_RPM=60, DEFAULT_TPM=100000).
+    expect(res.body.limits).toEqual({ requestsPerMinute: 60, tokensPerMinute: 100000 });
+  });
+
+  it('sets limits on create, updates one without resetting the other, and null resets to default', async () => {
+    const { body: p } = await admin('post', '/admin/projects').send({ name: 'limited', limits: { requestsPerMinute: 10, tokensPerMinute: 5000 } });
+    expect(p.limits).toEqual({ requestsPerMinute: 10, tokensPerMinute: 5000 });
+
+    const { body: u1 } = await admin('patch', `/admin/projects/${p.id}`).send({ limits: { tokensPerMinute: 9000 } });
+    expect(u1.limits).toEqual({ requestsPerMinute: 10, tokensPerMinute: 9000 });
+
+    const { body: u2 } = await admin('patch', `/admin/projects/${p.id}`).send({ limits: { requestsPerMinute: null } });
+    expect(u2.limits).toEqual({ requestsPerMinute: 60, tokensPerMinute: 9000 });
+  });
+
+  it('rejects invalid limits', async () => {
+    for (const limits of [{ requestsPerMinute: 0 }, { requestsPerMinute: 1.5 }, { rpm: 10 }]) {
+      const res = await admin('post', '/admin/projects').send({ name: `bad-${JSON.stringify(limits)}`, limits });
+      expect(res.status).toBe(400);
+    }
   });
 
   it('returns 409 for a duplicate name', async () => {

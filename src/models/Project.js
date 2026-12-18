@@ -12,6 +12,11 @@ const projectSchema = new mongoose.Schema(
     description: { type: String, trim: true, maxlength: 500, default: '' },
     // Disabling a project instantly blocks ALL its keys without revoking them one by one.
     status: { type: String, enum: PROJECT_STATUSES, default: 'active' },
+    // Per-project rate limits. null = use the server defaults (DEFAULT_RPM/TPM).
+    limits: {
+      requestsPerMinute: { type: Number, min: 1, max: 1_000_000, default: null },
+      tokensPerMinute: { type: Number, min: 1, max: 1_000_000_000, default: null },
+    },
   },
   { timestamps: true }, // adds createdAt + updatedAt automatically
 );

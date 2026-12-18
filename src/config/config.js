@@ -7,6 +7,9 @@
 import 'dotenv/config';
 import { z } from 'zod';
 
+// "true"/"false" strings → booleans. (z.coerce.boolean would turn "false" into true!)
+const bool = z.enum(['true', 'false']).transform((v) => v === 'true');
+
 // An empty value (e.g. "GEMINI_API_KEY=" in .env) means "not set".
 const optionalSecret = z.preprocess((v) => (v === '' ? undefined : v), z.string().optional());
 
@@ -36,6 +39,18 @@ const envSchema = z.object({
   PROVIDER_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(30000),
   // Usage logs older than this are deleted automatically (TTL index).
   USAGE_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
+  // Default rate limits for projects that don't set their own.
+  DEFAULT_RPM: z.coerce.number().int().min(1).default(60),
+  DEFAULT_TPM: z.coerce.number().int().min(1).default(100_000),
+  // If Redis is down: true = let requests through (availability first),
+  // false = reject with 503 (strict). See docs/DECISIONS.md.
+  RATE_LIMIT_FAIL_OPEN: bool.default('true'),
+  // Failed API-key attempts allowed per IP per minute before 429.
+  AUTH_FAIL_PER_MINUTE: z.coerce.number().int().min(1).default(30),
+  // Number of reverse proxies in front of the app (Render/Heroku: 1). Needed
+  // so req.ip is the real client IP from X-Forwarded-For, not the proxy's.
+  // Never set it higher than the real number: clients could then spoof their IP.
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
 });
 
 /**
