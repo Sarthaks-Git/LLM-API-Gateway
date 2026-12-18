@@ -26,7 +26,8 @@ function clientGoneSignal(res) {
   return controller.signal;
 }
 
-export function v1Router({ providers, usageRecorder, limiter, rateLimitOptions, budgets = null, budgetOptions = {} }) {
+export function v1Router({ router: providerRouter, usageRecorder, limiter, rateLimitOptions, budgets = null, budgetOptions = {} }) {
+  const { providers } = providerRouter;
   const router = Router();
   router.use(createAuthKey({ limiter, authFailPerMinute: rateLimitOptions.authFailPerMinute }));
 
@@ -66,10 +67,10 @@ export function v1Router({ providers, usageRecorder, limiter, rateLimitOptions, 
     async (req, res) => {
       const body = req.valid.body;
       const signal = clientGoneSignal(res);
-      if (body.stream) return handleChatStream(req, res, { providers, body, signal });
+      if (body.stream) return handleChatStream(req, res, { router: providerRouter, body, signal });
 
       const out = await runChat({
-        providers,
+        router: providerRouter,
         body,
         signal,
         requestId: req.id,
@@ -80,6 +81,7 @@ export function v1Router({ providers, usageRecorder, limiter, rateLimitOptions, 
       });
       res.locals.usage = out.result.usage; // for the usage tracker
       res.set('X-Gateway-Provider', out.model.provider);
+      if (out.model.id !== out.requested.id) res.set('X-Gateway-Fallback-From', out.requested.id);
       res.set('X-Gateway-Cost-Usd', nanoToUsd(costNanoUsd(out.model.price, out.result.usage)).toFixed(9));
       res.set('X-Gateway-Latency-Ms', String(out.latencyMs));
       res.json(toChatCompletion(out));

@@ -22,11 +22,11 @@ import { openChatStream, toChunk, translateProviderError } from '../services/cha
 
 const HEARTBEAT_MS = 15_000;
 
-export async function handleChatStream(req, res, { providers, body, signal }) {
+export async function handleChatStream(req, res, { router, body, signal }) {
   // Pre-stream failures (unknown model, no key, provider 429...) throw here and
   // become normal JSON errors with the right status code.
-  const { model, iterator, first } = await openChatStream({
-    providers,
+  const { model, requested, iterator, first } = await openChatStream({
+    router,
     body,
     signal,
     requestId: req.id,
@@ -45,6 +45,7 @@ export async function handleChatStream(req, res, { providers, body, signal }) {
     // nginx (and Render's proxy) buffer responses by default; this turns it off.
     'X-Accel-Buffering': 'no',
     'X-Gateway-Provider': model.provider,
+    ...(model.id !== requested.id && { 'X-Gateway-Fallback-From': requested.id }),
   });
   res.flushHeaders(); // send headers now, before the first token
 
@@ -81,6 +82,7 @@ export async function handleChatStream(req, res, { providers, body, signal }) {
       }
     }
   } catch (err) {
+    if (err?.name === 'ProviderError') router.breakerFor(model.provider).onFailure(err);
     const appErr = translateProviderError(err, req.id);
     const safe = appErr instanceof AppError ? appErr : new AppError(500, 'internal_error', 'Something went wrong');
     if (!(appErr instanceof AppError)) logger.error('stream failed', { requestId: req.id, name: err?.name, stack: err?.stack });

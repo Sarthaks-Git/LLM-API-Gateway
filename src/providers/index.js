@@ -9,6 +9,7 @@ import { createOpenAICompatibleProvider, GROQ_BASE_URL } from './openaiCompatibl
 export function createProviders({ timeoutMs = config.PROVIDER_TIMEOUT_MS } = {}) {
   return {
     mock: createMockProvider(),
+    'mock-backup': createMockProvider({ name: 'mock-backup' }),
     gemini: createGeminiProvider({ timeoutMs }),
     groq: createOpenAICompatibleProvider({ name: 'groq', baseUrl: GROQ_BASE_URL, timeoutMs }),
   };

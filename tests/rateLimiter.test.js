@@ -28,10 +28,16 @@ describe('token bucket (Redis + Lua)', () => {
   });
 
   it('refills continuously over time', async () => {
-    // 600/min = 10 per second. Drain it in parallel so little refills meanwhile.
-    await Promise.all(Array.from({ length: 650 }, () => limiter.take('b2', 600)));
-    expect((await limiter.take('b2', 600)).allowed).toBe(false);
-    await sleep(250); // ~2.5 tokens back
+    // 600/min = 10 per second. Take tokens until the first refusal...
+    let denied = null;
+    for (let i = 0; i < 2000 && !denied; i++) {
+      const r = await limiter.take('b2', 600);
+      if (!r.allowed) denied = r;
+    }
+    expect(denied).not.toBeNull();
+    expect(denied.retryAfterMs).toBeLessThanOrEqual(100); // next token within 0.1 s
+    // ...then wait: tokens come back continuously.
+    await sleep(250);
     expect((await limiter.take('b2', 600)).allowed).toBe(true);
   });
 

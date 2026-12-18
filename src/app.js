@@ -16,6 +16,7 @@ import { isRedisReady, getRedis } from './config/redis.js';
 import { createRateLimiter } from './services/rateLimiter.js';
 import { createBudgetService } from './services/budget.service.js';
 import { createProviders } from './providers/index.js';
+import { createProviderRouter } from './providers/router.js';
 import { createUsageRecorder } from './services/usageRecorder.js';
 import { UsageLog } from './models/UsageLog.js';
 
@@ -28,6 +29,11 @@ export function createApp({
   rateLimitOptions = { failOpen: config.RATE_LIMIT_FAIL_OPEN, authFailPerMinute: config.AUTH_FAIL_PER_MINUTE },
   trustProxy = config.TRUST_PROXY,
   budgetOptions = { failOpen: config.BUDGET_FAIL_OPEN, defaultMaxTokens: config.BUDGET_DEFAULT_MAX_TOKENS },
+  resilience = {
+    retries: config.PROVIDER_RETRIES,
+    failureThreshold: config.BREAKER_FAILURE_THRESHOLD,
+    cooldownMs: config.BREAKER_COOLDOWN_MS,
+  },
 } = {}) {
   const app = express();
   // Behind N proxies, take the client IP from X-Forwarded-For (used for
@@ -35,6 +41,7 @@ export function createApp({
   app.set('trust proxy', trustProxy);
   const limiter = redis ? createRateLimiter(redis, { prefix: rateLimitOptions.prefix }) : null;
   const budgets = redis ? createBudgetService(redis, { prefix: budgetOptions.prefix }) : null;
+  const router = createProviderRouter({ providers, ...resilience });
   // server.js flushes this on shutdown.
   app.locals.usageRecorder = usageRecorder;
 
@@ -47,8 +54,8 @@ export function createApp({
   app.use(express.json({ limit: '1mb' }));
 
   app.use(healthRouter(checks));
-  app.use('/admin', adminRouter({ adminKey, budgets }));
-  app.use('/v1', v1Router({ providers, usageRecorder, limiter, rateLimitOptions, budgets, budgetOptions }));
+  app.use('/admin', adminRouter({ adminKey, budgets, router }));
+  app.use('/v1', v1Router({ router, usageRecorder, limiter, rateLimitOptions, budgets, budgetOptions }));
 
   app.use(notFound);
   app.use(errorHandler); // must be last

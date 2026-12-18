@@ -6,6 +6,7 @@ import { logger } from '../lib/logger.js';
 import { getModel } from '../providers/catalog.js';
 import { ProviderError, toAppError } from '../providers/errors.js';
 import { resolveProviderKey } from './providerKeys.service.js';
+import { withRetry } from '../providers/resilience.js';
 
 /** Find the catalog entry and adapter for a model id, or throw a 400. */
 export function resolveModel(providers, modelId) {
@@ -48,43 +49,97 @@ export function translateProviderError(err, requestId) {
   return toAppError(err);
 }
 
-export async function runChat({ providers, body, signal, requestId, onResolved }) {
-  const { model, adapter } = resolveModel(providers, body.model);
-  onResolved?.(model); // lets the caller record model/provider even if the call fails
-  const apiKey = adapter.needsApiKey ? await resolveProviderKey(model.provider) : undefined;
+/**
+ * The resilience loop shared by chat and streaming (M7):
+ *
+ *   for each candidate model (requested model, then its fallbacks):
+ *     skip it if its provider's circuit breaker is open, or it has no key
+ *     try `attempt(adapter, model, apiKey)`, retrying transient errors with backoff + jitter
+ *     success → record it on the breaker and return
+ *     failure → record it; fail over to the next candidate if the error is transient
+ *               (or the provider is misconfigured), stop if the REQUEST is bad
+ *
+ * Throws the last provider error, translated for the client.
+ */
+async function withFailover({ router, modelId, signal, requestId, onResolved, attempt }) {
+  const { model: requested } = resolveModel(router.providers, modelId);
+  let lastErr;
 
-  const started = performance.now();
-  try {
-    const result = await adapter.chat(toProviderRequest(model, body), { apiKey, signal });
-    return { result, model, latencyMs: Math.round(performance.now() - started) };
-  } catch (err) {
-    throw translateProviderError(err, requestId); // a non-provider error is a bug → 500
+  for (const model of router.candidates(requested)) {
+    const adapter = router.providers[model.provider];
+    const breaker = router.breakerFor(model.provider);
+    onResolved?.(model, requested);
+
+    const apiKey = adapter.needsApiKey ? await resolveProviderKey(model.provider) : undefined;
+    if (adapter.needsApiKey && !apiKey) {
+      lastErr = new ProviderError('not_configured', `No key for ${model.provider}`, { provider: model.provider });
+      continue; // check the key BEFORE asking the breaker, so no half-open trial is wasted
+    }
+    if (!breaker.canRequest()) {
+      lastErr = new ProviderError('circuit_open', `Circuit open for ${model.provider}`, { provider: model.provider });
+      continue;
+    }
+
+    try {
+      const value = await withRetry(() => attempt(adapter, model, apiKey), {
+        retries: router.retries,
+        baseMs: router.retryBaseMs,
+        signal,
+        onRetry: (err, n, delayMs) =>
+          logger.info('retrying provider', { requestId, provider: model.provider, kind: err.kind, attempt: n, delayMs }),
+      });
+      breaker.onSuccess();
+      return { value, model, requested };
+    } catch (err) {
+      if (!(err instanceof ProviderError)) throw err; // a bug: let the error handler 500 it
+      breaker.onFailure(err);
+      logProviderError(err, requestId);
+      lastErr = err;
+      const failoverWorthy = err.retryable || err.kind === 'auth';
+      if (!failoverWorthy || signal?.aborted) break;
+    }
   }
+  throw toAppError(lastErr);
+}
+
+export async function runChat({ router, body, signal, requestId, onResolved }) {
+  const started = performance.now();
+  const { value: result, model, requested } = await withFailover({
+    router,
+    modelId: body.model,
+    signal,
+    requestId,
+    onResolved,
+    attempt: (adapter, model, apiKey) => adapter.chat(toProviderRequest(model, body), { apiKey, signal }),
+  });
+  return { result, model, requested, latencyMs: Math.round(performance.now() - started) };
 }
 
 /**
  * Start a streaming chat and wait for the FIRST event before returning.
  *
  * Why wait? Until we send the first byte, we can still answer with a normal
- * HTTP error status (401/429/503/504...). Once SSE headers are sent the status
- * is locked at 200 and errors can only be reported inside the stream. Waiting
- * for the first event means most failures (bad key, rate limit, provider down)
- * still get a proper status code.
+ * HTTP error status (401/429/503/504...) and we can still FAIL OVER to another
+ * provider. Once SSE headers are sent, the status is locked at 200 and the
+ * answer is tied to one provider.
  */
-export async function openChatStream({ providers, body, signal, requestId, onResolved }) {
-  const { model, adapter } = resolveModel(providers, body.model);
-  onResolved?.(model);
-  if (typeof adapter.stream !== 'function') {
-    throw new AppError(400, 'streaming_not_supported', `Model "${model.id}" does not support streaming`);
-  }
-  const apiKey = adapter.needsApiKey ? await resolveProviderKey(model.provider) : undefined;
-  const iterator = adapter.stream(toProviderRequest(model, body), { apiKey, signal })[Symbol.asyncIterator]();
-  try {
-    const first = await iterator.next();
-    return { model, iterator, first };
-  } catch (err) {
-    throw translateProviderError(err, requestId);
-  }
+export async function openChatStream({ router, body, signal, requestId, onResolved }) {
+  const { value, model, requested } = await withFailover({
+    router,
+    modelId: body.model,
+    signal,
+    requestId,
+    onResolved,
+    attempt: async (adapter, model, apiKey) => {
+      if (typeof adapter.stream !== 'function') {
+        throw new ProviderError('bad_request', `${model.provider} cannot stream`, { provider: model.provider });
+      }
+      const iterator = adapter.stream(toProviderRequest(model, body), { apiKey, signal })[Symbol.asyncIterator]();
+      const first = await iterator.next(); // throws → retry / fail over
+      return { iterator, first };
+    },
+  });
+  return { model, requested, ...value };
 }
 
 /** One OpenAI-style streaming chunk. */

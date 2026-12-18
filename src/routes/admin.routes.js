@@ -18,7 +18,7 @@ import * as usage from '../services/usage.service.js';
 import { budgetReport } from '../services/budget.service.js';
 import { AppError } from '../lib/errors.js';
 
-export function adminRouter({ adminKey, budgets = null }) {
+export function adminRouter({ adminKey, budgets = null, router: providerRouter = null }) {
   const router = Router();
   router.use(adminAuth(adminKey));
 
@@ -89,6 +89,11 @@ export function adminRouter({ adminKey, budgets = null }) {
 
   // ---- provider keys (the gateway's own Gemini/Groq keys) ----
   // Responses only ever contain a masked hint ("…a1B2"), never the key.
+
+  // Circuit-breaker state per provider (M7).
+  router.get('/providers/health', (req, res) => {
+    res.json({ data: providerRouter?.health() ?? [] });
+  });
 
   router.get('/providers', async (req, res) => {
     res.json({ data: await providerKeys.listProviderKeys() });

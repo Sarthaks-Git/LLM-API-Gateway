@@ -14,11 +14,12 @@ import { AppError } from '../lib/errors.js';
  *   unavailable     5xx from the provider, network error, malformed response
  *   bad_request     the provider rejected the request itself (e.g. prompt too long)
  *   not_configured  we have no API key for this provider
+ *   circuit_open    our circuit breaker is skipping this provider (M7)
  */
-export const PROVIDER_ERROR_KINDS = ['auth', 'rate_limited', 'timeout', 'unavailable', 'bad_request', 'not_configured'];
+export const PROVIDER_ERROR_KINDS = ['auth', 'rate_limited', 'timeout', 'unavailable', 'bad_request', 'not_configured', 'circuit_open'];
 
 // Which kinds are worth retrying or failing over to another provider (used in M7).
-const RETRYABLE = new Set(['rate_limited', 'timeout', 'unavailable']);
+const RETRYABLE = new Set(['rate_limited', 'timeout', 'unavailable', 'circuit_open']);
 
 export class ProviderError extends Error {
   constructor(kind, message, { provider, upstreamStatus } = {}) {
@@ -41,6 +42,7 @@ const TO_HTTP = {
   unavailable: [502, 'provider_unavailable', 'The provider is unavailable'],
   bad_request: [400, 'provider_rejected_request', 'The provider rejected the request'],
   not_configured: [503, 'provider_not_configured', 'No API key is configured for this provider'],
+  circuit_open: [503, 'provider_circuit_open', 'The provider is temporarily disabled after repeated failures'],
 };
 
 /** Convert a ProviderError into the AppError the client sees. Upstream messages are NOT forwarded (they can contain internals). */

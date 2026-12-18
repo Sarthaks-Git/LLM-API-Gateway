@@ -35,7 +35,7 @@ function sleep(ms, signal) {
  * @param {number} [opts.chunkDelayMs]     pause between streamed chunks
  * @param {number} [opts.failAfterChunks]  stream: throw 'unavailable' after this many chunks (mid-stream failure)
  */
-export function createMockProvider({ latencyMs = 0, failWith, chunkDelayMs = 0, failAfterChunks } = {}) {
+export function createMockProvider({ name = 'mock', latencyMs = 0, failWith, chunkDelayMs = 0, failAfterChunks } = {}) {
   function reply(messages, maxTokens) {
     const lastUser = [...messages].reverse().find((m) => m.role === 'user');
     let content = `Mock reply to: ${lastUser?.content ?? ''}`;
@@ -53,32 +53,32 @@ export function createMockProvider({ latencyMs = 0, failWith, chunkDelayMs = 0, 
     try {
       await sleep(ms, signal);
     } catch {
-      throw new ProviderError('timeout', 'mock aborted', { provider: 'mock' });
+      throw new ProviderError('timeout', 'mock aborted', { provider: name });
     }
   }
 
   return {
-    name: 'mock',
+    name,
     needsApiKey: false,
 
     async chat({ messages, maxTokens }, { signal } = {}) {
       if (latencyMs) await wait(latencyMs, signal);
-      if (failWith) throw new ProviderError(failWith, `mock failure: ${failWith}`, { provider: 'mock' });
+      if (failWith) throw new ProviderError(failWith, `mock failure: ${failWith}`, { provider: name });
       return reply(messages, maxTokens);
     },
 
     // Streams the same reply word by word (like a real model emitting tokens).
     async *stream({ messages, maxTokens }, { signal } = {}) {
       if (latencyMs) await wait(latencyMs, signal);
-      if (failWith) throw new ProviderError(failWith, `mock failure: ${failWith}`, { provider: 'mock' });
+      if (failWith) throw new ProviderError(failWith, `mock failure: ${failWith}`, { provider: name });
       const { content, finishReason, usage } = reply(messages, maxTokens);
       const pieces = content.match(/\S+\s*/g) ?? [];
       for (let i = 0; i < pieces.length; i++) {
         if (failAfterChunks !== undefined && i === failAfterChunks) {
-          throw new ProviderError('unavailable', 'mock mid-stream failure', { provider: 'mock' });
+          throw new ProviderError('unavailable', 'mock mid-stream failure', { provider: name });
         }
         if (chunkDelayMs) await wait(chunkDelayMs, signal);
-        if (signal?.aborted) throw new ProviderError('timeout', 'mock aborted', { provider: 'mock' });
+        if (signal?.aborted) throw new ProviderError('timeout', 'mock aborted', { provider: name });
         yield { type: 'delta', content: pieces[i] };
       }
       yield { type: 'done', finishReason, usage };

@@ -57,6 +57,10 @@ const envSchema = z.object({
   // When a request has no max_tokens, assume this many output tokens for the
   // budget reservation (the actual cost is settled afterwards anyway).
   BUDGET_DEFAULT_MAX_TOKENS: z.coerce.number().int().min(1).default(1024),
+  // Resilience (M7): retries per provider before failing over, and the circuit breaker.
+  PROVIDER_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
+  BREAKER_FAILURE_THRESHOLD: z.coerce.number().int().min(1).default(5),
+  BREAKER_COOLDOWN_MS: z.coerce.number().int().min(1000).default(30_000),
 });
 
 /**
