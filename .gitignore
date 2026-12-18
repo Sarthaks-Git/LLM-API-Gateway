@@ -14,3 +14,6 @@ Thumbs.db
 # build artifacts for the learning guides (sources are kept, temp output is not)
 
 dashboard/dist/
+
+# k6 summary exports (numbers are written up in docs/LOAD-TESTING.md)
+load/results/
