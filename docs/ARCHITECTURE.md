@@ -1,6 +1,6 @@
 # Architecture
 
-> Living document: updated at the end of every milestone. Last update: **M7**.
+> Living document: updated at the end of every milestone. Last update: **M8**.
 
 ## 1. What the system is
 
@@ -33,11 +33,14 @@ flowchart LR
 | | | `chatStream.js`: `stream: true` → SSE | M4 |
 | | | `/v1/budget`, `/admin/projects/:id/budget` | M6 |
 | | | `/admin/providers/health`, `/admin/chaos` (only with `CHAOS_ENABLED`) | M7 |
+| | | `/admin/dashboard/overview`, `/admin/dashboard/timeseries`; static `/dashboard` | M8 |
 | Services | `src/services/` | Business rules: projects, API keys, authentication | M1 |
 | | | `chat.service` (route model → adapter → OpenAI format), `providerKeys.service` | M2 |
 | | | `usageRecorder` (batched write-behind), `usage.service` (aggregation reports) | M3 |
 | | | `rateLimiter` (Redis token buckets via Lua) | M5 |
 | | | `budget.service` (reserve/settle, seeding, reports) | M6 |
+| | | `dashboard.service` (`$facet`, `$percentile`, `$dateTrunc`, gap filling) | M8 |
+| Dashboard | `dashboard/` | Vite + React admin UI (SVG charts), built to `dashboard/dist` | M8 |
 | Models | `src/models/` | Mongoose schemas + indexes: `Project`, `ApiKey` | M1 |
 | | | `ProviderCredential` (encrypted provider keys) | M2 |
 | | | `UsageLog` (one row per chat attempt, TTL retention) | M3 |

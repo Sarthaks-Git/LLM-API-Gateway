@@ -174,3 +174,12 @@ Each decision is short: **context → options → decision → consequences**. N
 ## ADR-039: Chaos switch is opt-in and absent by default
 - **Decision:** `CHAOS_ENABLED=false` by default; when false, adapters aren't wrapped and `/admin/chaos` doesn't exist.
 - **Consequences:** Failover can be demonstrated and load-tested without risk in production.
+
+## ADR-040: Dashboard analytics computed in MongoDB with $facet and approximate $percentile
+- **Decision:** One aggregation per endpoint: indexed `$match`, `$facet` breakdowns, `$percentile` (approximate) over successful requests, `$dateTrunc` buckets with server-side gap filling, bucket-size range limits.
+- **Consequences:** Requires MongoDB ≥ 7.0 (Atlas is fine). Small responses; no new indexes needed.
+
+## ADR-041: Dashboard as a same-origin static SPA with an admin token in sessionStorage
+- **Options:** Separate frontend host + CORS; server-rendered pages; cookie sessions.
+- **Decision:** Vite + React built into `dashboard/dist`, served by the gateway at `/dashboard`; the admin token is entered by the user, kept per tab; hashed assets immutable, `index.html` no-cache.
+- **Consequences:** One deployable, no CORS, no CSRF. Single shared admin credential (multi-user auth is future work).

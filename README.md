@@ -28,6 +28,7 @@ cp .env.example .env
 docker compose up -d       # starts MongoDB + Redis
 npm install
 npm run dev                # http://localhost:3000
+npm run build:dashboard    # optional: builds the dashboard → http://localhost:3000/dashboard
 ```
 
 ```bash
@@ -47,10 +48,11 @@ src/
   routes/           HTTP routes
   services/         business logic (projects, keys, chat, provider keys)
   models/           Mongoose models
-  providers/        provider adapters (mock, Gemini), model catalog
+  providers/        adapters (mock, Gemini, OpenAI-compatible/Groq), catalog, retries, breakers, chaos
   schemas/          Zod request schemas
   lib/              shared helpers (errors, logger, crypto, API keys)
 tests/              Vitest + Supertest
+dashboard/          React (Vite) admin dashboard, served at /dashboard once built
 docs/               architecture, decisions, workflows, progress, milestone guides
 ```
 
@@ -73,6 +75,8 @@ docs/               architecture, decisions, workflows, progress, milestone guid
 | GET | `/admin/projects/:id/budget` | admin token | Budget status for a project |
 | GET | `/admin/providers` | admin token | Which provider keys are configured (masked) |
 | GET | `/admin/providers/health` | admin token | Circuit-breaker state per provider |
+| GET | `/admin/dashboard/overview` | admin token | Totals, p50/p95/p99 latency, error rate, breakdowns (`?from&to&projectId`) |
+| GET | `/admin/dashboard/timeseries` | admin token | Metrics per minute/hour/day bucket (`?bucket&from&to&projectId`) |
 | GET / PUT / DELETE | `/admin/chaos[/:provider]` | admin token | Inject failures/latency (only when `CHAOS_ENABLED=true`) |
 | PUT, DELETE | `/admin/providers/:provider/key` | admin token | Store (encrypted) / remove a provider key |
 
@@ -85,7 +89,7 @@ Errors always look like `{"error":{"code","message","requestId"}}`.
 - [Security](docs/SECURITY.md): threats and mitigations
 - [Workflows](docs/WORKFLOWS.md): setup, dev loop, tests
 - [Progress](docs/PROGRESS.md): milestone log
-- Milestone guides: [M0 Skeleton](docs/milestones/M0-project-skeleton.md) · [M1 Projects + API keys](docs/milestones/M1-projects-and-api-keys.md) · [M2 Providers + chat](docs/milestones/M2-providers-and-chat.md) · [M3 Usage + cost](docs/milestones/M3-usage-and-cost.md) · [M4 SSE streaming](docs/milestones/M4-sse-streaming.md) · [M5 Rate limiting](docs/milestones/M5-rate-limiting.md) · [M6 Budgets](docs/milestones/M6-budgets.md) · [M7 Resilience](docs/milestones/M7-resilience.md)
+- Milestone guides: [M0 Skeleton](docs/milestones/M0-project-skeleton.md) · [M1 Projects + API keys](docs/milestones/M1-projects-and-api-keys.md) · [M2 Providers + chat](docs/milestones/M2-providers-and-chat.md) · [M3 Usage + cost](docs/milestones/M3-usage-and-cost.md) · [M4 SSE streaming](docs/milestones/M4-sse-streaming.md) · [M5 Rate limiting](docs/milestones/M5-rate-limiting.md) · [M6 Budgets](docs/milestones/M6-budgets.md) · [M7 Resilience](docs/milestones/M7-resilience.md) · [M8 Dashboard](docs/milestones/M8-dashboard.md)
 
 ## Roadmap
 
@@ -97,6 +101,6 @@ Errors always look like `{"error":{"code","message","requestId"}}`.
 - [x] M5: Redis rate limiting
 - [x] M6: Budgets
 - [x] M7: Groq, retries, circuit breaker, failover
-- [ ] M8: Dashboard
+- [x] M8: Dashboard
 - [ ] M9: Docker, deploy, load tests
 - [ ] M10: Caching (exact and semantic)

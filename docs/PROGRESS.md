@@ -10,7 +10,7 @@
 | M5 Redis rate limits | ✅ Done | 2026-12-18 | [M5](milestones/M5-rate-limiting.md) |
 | M6 Budgets | ✅ Done | 2026-12-18 | [M6](milestones/M6-budgets.md) |
 | M7 Groq, retries, circuit breaker, failover | ✅ Done | 2026-12-18 | [M7](milestones/M7-resilience.md) |
-| M8 Dashboard | ⏳ Planned | | |
+| M8 Dashboard | ✅ Done | 2026-12-18 | [M8](milestones/M8-dashboard.md) |
 | M9 Production: Docker, CI, deploy, load tests | ⏳ Planned | | |
 | M10 Caching (optional) | ⏳ Planned | | |
 
@@ -74,4 +74,10 @@
 - Provider router + `withFailover` for chat and streams; catalog `fallbacks`; `X-Gateway-Fallback-From`; `provider_circuit_open`.
 - Chaos switch (`CHAOS_ENABLED`, `/admin/chaos`), `/admin/providers/health`.
 - 209 tests. Live smoke: chaos breaks `mock` → 6/6 requests answered by `mock-2`, breaker open after 5.
-- **Next (M8):** dashboard API (time series, p50/p95 latency, error rates) + React dashboard.
+
+### 2026-12-18: M8
+- `fallbackFrom` recorded in usage logs.
+- `/admin/dashboard/overview` (`$facet`, `$percentile` p50/p95/p99, breakdowns, `$lookup` project names) and `/admin/dashboard/timeseries` (`$dateTrunc`, gap filling, bucket limits).
+- React dashboard (Vite, hand-written SVG charts with tooltip + table view, light/dark), served at `/dashboard` with correct caching.
+- 219 tests. Checked in a browser against live traffic with chaos enabled.
+- **Next (M9):** security headers, CORS, Dockerfile, CI, deploy, k6 load tests.

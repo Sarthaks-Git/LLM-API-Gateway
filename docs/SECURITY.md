@@ -1,6 +1,6 @@
 # Security
 
-> Living document: each milestone adds the threats it introduces and how they're handled. Last update: **M7**.
+> Living document: each milestone adds the threats it introduces and how they're handled. Last update: **M8**.
 
 ## Principles
 
@@ -55,6 +55,8 @@
 | T41 | Retry storms amplifying a provider outage | Bounded retries, full jitter, circuit breakers | `resilience.js` | M7 |
 | T42 | Fault injection abused in production | Chaos routes only exist with `CHAOS_ENABLED=true` (default false), admin-only, validated input | `app.js`, `admin.routes.js` | M7 |
 | T43 | Leaking provider details on failover | Upstream messages logged, never forwarded; client sees only kind-based errors | `errors.js` | M7 |
+| T44 | Dashboard token theft | Token only in sessionStorage (per tab), never in URLs or cookies; 401 clears it | `dashboard/src/api.js` | M8 |
+| T45 | Expensive dashboard queries | Indexed `$match`, bucket-size range caps (≤ ~1,500 points), top-N limits before `$lookup`; admin-only | `dashboard.service.js`, `schemas/common.js` | M8 |
 | T27 | Expensive report queries | Range limited to 366 days; queries use the `{projectId, createdAt}` index | `schemas/common.js`, `UsageLog.js` | M3 |
 
 ## Known gaps (planned)
