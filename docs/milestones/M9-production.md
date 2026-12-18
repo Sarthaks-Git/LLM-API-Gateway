@@ -228,7 +228,7 @@ helmet is mounted right after `requestId`, so even 404s and errors carry the hea
 `CORS_ORIGINS` is a comma-separated string turned into an array of validated `http(s)` URLs, so a typo fails at startup, not silently in a browser.
 
 ### ③ `Dockerfile`, `.dockerignore`, `docker-compose.yml`
-Three stages. Note the order of `COPY` lines (caching) and that compose overrides `MONGO_URI`/`REDIS_URL` to use service names (`mongo`, `redis`) instead of `localhost`.
+Three stages. Note the order of `COPY` lines (caching) and that the `api` service sits in the `full` profile (plain `docker compose up -d` still starts only the databases), and compose overrides `MONGO_URI`/`REDIS_URL` to use service names (`mongo`, `redis`) instead of `localhost`.
 
 ### ④ `.github/workflows/ci.yml`
 Service containers with health checks; the matrix; `needs: test` for the Docker job.
@@ -281,7 +281,7 @@ The cache is ~50 lines: a `Map`, a TTL, oldest-first eviction at 10,000 entries.
 
 ```bash
 # Full stack in Docker (uses your .env for secrets)
-docker compose up -d --build
+docker compose --profile full up -d --build
 curl localhost:3000/ready
 curl -sI localhost:3000/dashboard/ | grep -i content-security
 

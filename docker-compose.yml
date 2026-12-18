@@ -1,9 +1,11 @@
 # Local stack.
-#   docker compose up -d mongo redis   -> only the databases (run the gateway with `npm run dev`)
-#   docker compose up -d --build       -> the whole stack, gateway included, on http://localhost:3000
+#   docker compose up -d                          -> only the databases (run the gateway with `npm run dev`)
+#   docker compose --profile full up -d --build   -> the whole stack, gateway included, on http://localhost:3000
 # Secrets (ADMIN_API_KEY, ENCRYPTION_KEY, provider keys) are read from your .env file.
 services:
   api:
+    # In the "full" profile so plain `docker compose up -d` keeps starting only the databases.
+    profiles: ["full"]
     build: .
     ports:
       - "3000:3000"
@@ -16,6 +18,8 @@ services:
       MONGO_URI: mongodb://mongo:27017/llm_gateway
       REDIS_URL: redis://redis:6379
       NODE_ENV: production
+      # From your shell or .env; for load/chaos.js only. Never true in production.
+      CHAOS_ENABLED: ${CHAOS_ENABLED:-false}
     depends_on:
       mongo:
         condition: service_healthy

@@ -50,4 +50,30 @@ mongosh llm_gateway               # inspect data
 redis-cli -n 0 keys '*'           # inspect Redis keys (dev only, never in prod)
 ```
 
-Deployment and runbook sections are added in M9.
+## 6. Run the whole stack in Docker
+
+```bash
+docker compose --profile full up -d --build   # gateway + MongoDB + Redis, http://localhost:3000
+docker compose logs -f api        # gateway logs
+docker compose --profile full down   # stop (data stays in the mongo-data volume)
+```
+
+## 7. CI
+
+Every push and PR runs `.github/workflows/ci.yml`: tests on Node 22 and 24 (real MongoDB + Redis), `npm audit` and a Docker build. Render deploys `main` only when it is green. Check runs with `gh run list`.
+
+## 8. Load tests
+
+See [LOAD-TESTING.md](LOAD-TESTING.md). In short: start the stack, then run `grafana/k6` in Docker against `http://api:3000` with your `ADMIN_API_KEY`.
+
+## 9. Deploy and runbook
+
+Deploy: [DEPLOY.md](DEPLOY.md).
+
+| Situation | Action |
+|---|---|
+| Revoke a leaked client key | `POST /admin/keys/:id/revoke`: effective immediately on that instance, ≤ 10 s on others |
+| A provider is down | Nothing: breaker opens, failover serves fallbacks. Watch `/admin/providers/health` |
+| Rotate a provider key | `PUT /admin/providers/:provider/key`, no redeploy |
+| Deploy didn't go live | Render logs → `/ready` output: which of mongo/redis is down |
+| Bad deploy | Render → Deploys → roll back to the previous one |

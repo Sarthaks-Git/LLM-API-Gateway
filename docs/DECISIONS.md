@@ -183,3 +183,36 @@ Each decision is short: **context → options → decision → consequences**. N
 - **Options:** Separate frontend host + CORS; server-rendered pages; cookie sessions.
 - **Decision:** Vite + React built into `dashboard/dist`, served by the gateway at `/dashboard`; the admin token is entered by the user, kept per tab; hashed assets immutable, `index.html` no-cache.
 - **Consequences:** One deployable, no CORS, no CSRF. Single shared admin credential (multi-user auth is future work).
+
+## ADR-042: Short-TTL in-memory cache for API key authentication
+- **Context:** Profiling under k6 load: two MongoDB reads per request (key, project) were the largest per-request cost.
+- **Options:** No cache; Redis cache (still a network hop); in-process cache.
+- **Decision:** In-process `Map` of successful lookups keyed by key hash, TTL `AUTH_CACHE_TTL_MS` (10 s), max 10,000 entries (oldest evicted). Admin key/project changes clear it; expiry re-checked on every hit; misses never cached; a hit skips the failed-auth Redis peek.
+- **Consequences:** Throughput 118 → 243 req/s. A change made on another instance takes up to the TTL to apply there (instant global revocation would need Redis pub/sub invalidation).
+
+## ADR-043: Lean batch inserts for usage logs
+- **Context:** Latency spikes exactly once per second under load; the usage flush hydrated/validated up to 100 Mongoose documents synchronously (20–70 ms event-loop stall).
+- **Decision:** `insertMany(rows, { ordered: false, lean: true })`; `trackUsage` builds rows with exact stored types (ObjectIds, no `undefined`).
+- **Consequences:** 0.1 ms synchronous cost per flush; throughput 243 → 334 req/s. Schema validation no longer runs on these rows, so their shape is guarded by `trackUsage` and its tests.
+
+## ADR-044: helmet with a strict CSP; CORS opt-in by exact origin
+- **Decision:** helmet defaults plus CSP `'self'`-only (no inline scripts/styles, `frame-ancestors 'none'`, `connect-src 'self'`), `upgrade-insecure-requests` off. CORS middleware mounted only when `CORS_ORIGINS` lists origins; no credentials; rate-limit/budget headers exposed.
+- **Consequences:** Injected scripts can't run or exfiltrate the dashboard's admin token. Same-origin dashboard needs no CORS; server-to-server clients are unaffected.
+
+## ADR-045: Multi-stage, non-root, read-only Docker image
+- **Decision:** `node:22-alpine`; stages: dashboard build → production deps → runtime (src + prod deps + dist). `USER node`, root-owned files, exec-form CMD, Node-based HEALTHCHECK. Compose runs it `read_only` with `no-new-privileges`.
+- **Consequences:** Small image without build tools or dev dependencies; graceful shutdown on SIGTERM verified (< 1 s); a compromised process can't modify code or escalate.
+
+## ADR-046: CI gates every deploy
+- **Decision:** GitHub Actions: tests on Node 22 and 24 with MongoDB 7 + Redis 7 service containers; `npm audit --omit=dev --audit-level=high` for server and dashboard; Docker build + non-root check. Render `autoDeployTrigger: checksPass`.
+- **Consequences:** A red pipeline blocks production. Workflow has read-only permissions; outdated runs are cancelled.
+
+## ADR-047: k6 with separate open (latency) and closed (capacity) models; gate on the median
+- **Context:** A closed loop of 50 users with a p95 goal measured queueing, not overhead. On a shared laptop, p95 varied 27–367 ms between identical runs.
+- **Decision:** `chat.js` = constant arrival rate (100 req/s) gated on median < 20 ms and no hangs; `capacity.js` = closed loop, gated on errors; plus correctness tests for rate limiting and chaos failover. Results in `docs/LOAD-TESTING.md`.
+- **Consequences:** Stable, meaningful gates. Tail latency must be re-measured on deployment hardware.
+
+## ADR-048: Render + MongoDB Atlas + Upstash for hosting
+- **Options:** AWS/GCP; a VPS; Railway/Fly.
+- **Decision:** Render web service from `render.yaml` (Docker, `/ready` health check, Singapore), Atlas M0, Upstash Redis over TLS with eviction off. Render generates `ADMIN_API_KEY` and `ENCRYPTION_KEY`.
+- **Consequences:** ₹0, managed TLS, infra as one file. Free tier: cold starts, 0.1 CPU, Atlas open to `0.0.0.0/0` (no static egress IPs) protected by a generated password + TLS.

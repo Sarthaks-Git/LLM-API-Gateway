@@ -1,5 +1,7 @@
 # LLM API Gateway
 
+[![CI](https://github.com/Sarthaks-Git/LLM-API-Gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/Sarthaks-Git/LLM-API-Gateway/actions/workflows/ci.yml)
+
 A single API that sits between your apps and LLM providers (Gemini, Groq). Apps call the gateway instead of the providers directly. The gateway handles:
 
 - **API keys** per project (hashed, revocable)
@@ -9,14 +11,24 @@ A single API that sits between your apps and LLM providers (Gemini, Groq). Apps 
 - **Failover** between providers, with retries and a circuit breaker
 - **Usage and cost tracking**, plus a dashboard
 
-> Status: under active development. See the roadmap below.
+**Measured** (k6, one instance, laptop, mock provider; see [LOAD-TESTING.md](docs/LOAD-TESTING.md)):
+
+| | |
+|---|---|
+| Throughput | **334 req/s**, 0 errors in 25,070 requests (was 118 before profiling-driven fixes) |
+| Gateway overhead | **4–6 ms median** at 100 req/s |
+| Rate limit under a 300-request concurrent burst (limit 100/min) | 103 allowed (100 + refill), 197 × 429 |
+| Primary provider failing 50% of calls | **0** client-visible errors in 2,824 requests (retries + breaker + failover) |
+
+229 automated tests run in CI against real MongoDB and Redis on Node 22 and 24.
 
 ## Architecture (current)
 
 ```
-Client app ──HTTP──▶ Express app ──▶ MongoDB  (projects, keys, usage logs)
-                         │
-                         └────────▶ Redis    (rate limits, budgets, cache)
+Client app ──HTTPS──▶ Gateway (Docker) ──▶ MongoDB  (projects, keys, usage logs)
+                         │       │
+                         │       └────────▶ Redis    (rate limits, budgets)
+                         └──▶ Gemini / Groq (retries, circuit breakers, failover)
 ```
 
 ## Quick start
@@ -37,6 +49,14 @@ curl localhost:3000/ready    # readiness: checks MongoDB + Redis
 npm run test:run             # run the test suite
 ```
 
+Or run everything (gateway included) in Docker:
+
+```bash
+docker compose --profile full up -d --build   # http://localhost:3000, dashboard at /dashboard
+```
+
+Deploy to Render + MongoDB Atlas + Upstash (free tiers): [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Project structure
 
 ```
@@ -52,6 +72,7 @@ src/
   schemas/          Zod request schemas
   lib/              shared helpers (errors, logger, crypto, API keys)
 tests/              Vitest + Supertest
+load/               k6 load tests (latency, capacity, rate limit, chaos)
 dashboard/          React (Vite) admin dashboard, served at /dashboard once built
 docs/               architecture, decisions, workflows, progress, milestone guides
 ```
@@ -87,9 +108,11 @@ Errors always look like `{"error":{"code","message","requestId"}}`.
 - [Architecture](docs/ARCHITECTURE.md): components, data model, pipeline
 - [Decisions](docs/DECISIONS.md): ADRs, why each choice was made
 - [Security](docs/SECURITY.md): threats and mitigations
-- [Workflows](docs/WORKFLOWS.md): setup, dev loop, tests
+- [Workflows](docs/WORKFLOWS.md): setup, dev loop, tests, Docker, CI, runbook
+- [Load testing](docs/LOAD-TESTING.md): method, results, what profiling found
+- [Deploy](docs/DEPLOY.md): Render + Atlas + Upstash, step by step
 - [Progress](docs/PROGRESS.md): milestone log
-- Milestone guides: [M0 Skeleton](docs/milestones/M0-project-skeleton.md) · [M1 Projects + API keys](docs/milestones/M1-projects-and-api-keys.md) · [M2 Providers + chat](docs/milestones/M2-providers-and-chat.md) · [M3 Usage + cost](docs/milestones/M3-usage-and-cost.md) · [M4 SSE streaming](docs/milestones/M4-sse-streaming.md) · [M5 Rate limiting](docs/milestones/M5-rate-limiting.md) · [M6 Budgets](docs/milestones/M6-budgets.md) · [M7 Resilience](docs/milestones/M7-resilience.md) · [M8 Dashboard](docs/milestones/M8-dashboard.md)
+- Milestone guides: [M0 Skeleton](docs/milestones/M0-project-skeleton.md) · [M1 Projects + API keys](docs/milestones/M1-projects-and-api-keys.md) · [M2 Providers + chat](docs/milestones/M2-providers-and-chat.md) · [M3 Usage + cost](docs/milestones/M3-usage-and-cost.md) · [M4 SSE streaming](docs/milestones/M4-sse-streaming.md) · [M5 Rate limiting](docs/milestones/M5-rate-limiting.md) · [M6 Budgets](docs/milestones/M6-budgets.md) · [M7 Resilience](docs/milestones/M7-resilience.md) · [M8 Dashboard](docs/milestones/M8-dashboard.md) · [M9 Production](docs/milestones/M9-production.md)
 
 ## Roadmap
 
@@ -102,5 +125,5 @@ Errors always look like `{"error":{"code","message","requestId"}}`.
 - [x] M6: Budgets
 - [x] M7: Groq, retries, circuit breaker, failover
 - [x] M8: Dashboard
-- [ ] M9: Docker, deploy, load tests
+- [x] M9: Security headers, Docker, CI, load tests, deploy blueprint
 - [ ] M10: Caching (exact and semantic)

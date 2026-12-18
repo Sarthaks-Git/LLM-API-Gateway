@@ -11,7 +11,7 @@
 | M6 Budgets | ✅ Done | 2026-12-18 | [M6](milestones/M6-budgets.md) |
 | M7 Groq, retries, circuit breaker, failover | ✅ Done | 2026-12-18 | [M7](milestones/M7-resilience.md) |
 | M8 Dashboard | ✅ Done | 2026-12-18 | [M8](milestones/M8-dashboard.md) |
-| M9 Production: Docker, CI, deploy, load tests | ⏳ Planned | | |
+| M9 Production: Docker, CI, deploy, load tests | ✅ Done | 2026-12-18 | [M9](milestones/M9-production.md) |
 | M10 Caching (optional) | ⏳ Planned | | |
 
 ## Log
@@ -81,3 +81,12 @@
 - React dashboard (Vite, hand-written SVG charts with tooltip + table view, light/dark), served at `/dashboard` with correct caching.
 - 219 tests. Checked in a browser against live traffic with chaos enabled.
 - **Next (M9):** security headers, CORS, Dockerfile, CI, deploy, k6 load tests.
+
+### 2026-12-18: M9
+- helmet (strict CSP) and opt-in CORS (`CORS_ORIGINS`).
+- Multi-stage non-root Dockerfile; `docker compose --profile full up -d --build` runs the whole stack. Verified: non-root, read-only FS, graceful SIGTERM shutdown < 1 s.
+- GitHub Actions CI: tests on Node 22 + 24 with real Mongo/Redis, dependency audit, Docker build. Green.
+- k6: latency, capacity, rate-limit and chaos scripts. Profiling found two bottlenecks → auth cache + lean usage inserts: **118 → 334 req/s**, median overhead 4–6 ms, rate limit exact under a 300-request burst, 0 client errors with the primary provider failing 50%. See [LOAD-TESTING.md](LOAD-TESTING.md).
+- `render.yaml` + [DEPLOY.md](DEPLOY.md) for Render + Atlas + Upstash (deploys only after CI passes).
+- 229 tests.
+- **Next (M10, optional):** response caching.

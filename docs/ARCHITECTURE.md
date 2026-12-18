@@ -40,7 +40,10 @@ flowchart LR
 | | | `rateLimiter` (Redis token buckets via Lua) | M5 |
 | | | `budget.service` (reserve/settle, seeding, reports) | M6 |
 | | | `dashboard.service` (`$facet`, `$percentile`, `$dateTrunc`, gap filling) | M8 |
+| | | `authCache` (10 s in-memory cache of successful key lookups) | M9 |
 | Dashboard | `dashboard/` | Vite + React admin UI (SVG charts), built to `dashboard/dist` | M8 |
+| Packaging + CI | `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml`, `render.yaml` | Image, local full stack, CI gate, deployment blueprint | M9 |
+| Load tests | `load/` | k6 latency, capacity, rate-limit and chaos scripts | M9 |
 | Models | `src/models/` | Mongoose schemas + indexes: `Project`, `ApiKey` | M1 |
 | | | `ProviderCredential` (encrypted provider keys) | M2 |
 | | | `UsageLog` (one row per chat attempt, TTL retention) | M3 |
@@ -60,7 +63,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  A[requestId] --> B[express.json 1 MB] --> C[health routes]
+  A[requestId] --> H[helmet + CORS if configured] --> B[express.json 1 MB] --> C[health routes]
   C --> D["/admin: adminAuth → validate → handler"]
   D --> V["/v1: authKey → handler"]
   V --> CH["/v1/chat: trackUsage → requireScope chat → rateLimit → validate → enforceBudget → chat.service → adapter"]
@@ -102,6 +105,7 @@ Layering: **routes** (HTTP only) → **services** (business rules, throw `AppErr
 - **Rate limits:** per project, token bucket in Redis (Lua, Redis clock, TTL). RPM pre-paid; TPM post-paid (charged on `res 'close'`, may go into debt). 429 + `Retry-After` + `X-RateLimit-*`. Redis down → fail open (default) or 503.
 - **Resilience:** `withFailover` tries the requested model, then its catalog `fallbacks`; per candidate: skip if no key or breaker open, else retry transient errors (backoff + full jitter). One in-memory circuit breaker per provider. Streams fail over only before the first event.
 - **Budgets:** reserve worst-case cost (Lua) → run → settle actual (MULTI) on `res 'close'`. Policies block (402) / downgrade / warn. Redis counter rebuilt from usage logs when missing. Fail closed by default (budgeted projects only).
+- **Auth cache:** successful key lookups cached in memory for `AUTH_CACHE_TTL_MS` (10 s); admin changes clear it. Usage rows are inserted lean (pre-typed) so flushes don't block the event loop.
 - **Client IP:** `trust proxy = TRUST_PROXY` hops; used for failed-auth throttling.
 - **Chat format:** OpenAI Chat Completions request/response shape, plus a `provider` field and `X-Gateway-Provider` / `X-Gateway-Latency-Ms` headers.
 
@@ -123,3 +127,15 @@ flowchart LR
 ```
 
 Everything arriving from clients is validated at the edge. Provider responses are treated as untrusted data too. See [SECURITY.md](SECURITY.md).
+
+## 7. Deployment
+
+```mermaid
+flowchart LR
+  Dev[push to main] --> CI[GitHub Actions<br/>tests · audit · docker build]
+  CI -->|checks pass| R[Render web service<br/>Docker image, /ready health check]
+  R -->|TLS| A[(MongoDB Atlas)]
+  R -->|TLS rediss://| U[(Upstash Redis)]
+```
+
+One stateless container; all state lives in MongoDB and Redis, so more instances can be added. The only per-instance state is the circuit breakers and the 10 s auth cache. Steps: [DEPLOY.md](DEPLOY.md). Performance numbers: [LOAD-TESTING.md](LOAD-TESTING.md).

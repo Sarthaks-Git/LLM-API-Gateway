@@ -18,7 +18,7 @@ That is exactly the part this project owns; a real LLM adds its own 300 ms to se
 Start the stack (chaos enabled only for the chaos test, never in production):
 
 ```bash
-CHAOS_ENABLED=true docker compose up -d --build
+CHAOS_ENABLED=true docker compose --profile full up -d --build
 ```
 
 Run k6 from Docker on the same network (no install needed), or with a local k6 and `-e BASE_URL=http://localhost:3000`:

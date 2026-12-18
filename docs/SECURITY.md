@@ -57,10 +57,20 @@
 | T43 | Leaking provider details on failover | Upstream messages logged, never forwarded; client sees only kind-based errors | `errors.js` | M7 |
 | T44 | Dashboard token theft | Token only in sessionStorage (per tab), never in URLs or cookies; 401 clears it | `dashboard/src/api.js` | M8 |
 | T45 | Expensive dashboard queries | Indexed `$match`, bucket-size range caps (≤ ~1,500 points), top-N limits before `$lookup`; admin-only | `dashboard.service.js`, `schemas/common.js` | M8 |
+| T46 | XSS / clickjacking against the dashboard (admin token theft) | Strict CSP (`'self'` only, no inline scripts, `connect-src 'self'`, `frame-ancestors 'none'`), helmet headers | `app.js` | M9 |
+| T47 | Other websites' JavaScript calling the API | No CORS by default; exact-origin allow-list, no credentials | `app.js`, `CORS_ORIGINS` | M9 |
+| T48 | Container compromise escalating | Non-root user, root-owned code, read-only filesystem, `no-new-privileges` | `Dockerfile`, `docker-compose.yml` | M9 |
+| T49 | Secrets baked into the image | `.dockerignore` excludes `.env*`, `.git`; secrets only via platform env vars | `.dockerignore`, `render.yaml` | M9 |
+| T50 | Known-vulnerable dependencies shipped | `npm audit --omit=dev --audit-level=high` in CI for server and dashboard | `ci.yml` | M9 |
+| T51 | Broken build reaching production | Deploy only after CI passes; traffic only after `/ready` = 200 | `render.yaml` | M9 |
+| T52 | Revoked key still accepted (auth cache) | Admin changes clear the cache; TTL 10 s bounds other instances; expiry re-checked on every hit | `authCache.js` | M9 |
+| T53 | Memory exhaustion via the auth cache | Only successful lookups cached; capped at 10,000 entries | `authCache.js` | M9 |
+| T54 | Database reachable from the internet (free tier) | Generated password, TLS (`mongodb+srv`, `rediss`); static egress IP allow-list on paid plans | `docs/DEPLOY.md` | M9 |
 | T27 | Expensive report queries | Range limited to 366 days; queries use the `{projectId, createdAt}` index | `schemas/common.js`, `UsageLog.js` | M3 |
 
 ## Known gaps (planned)
 
 - `ENCRYPTION_KEY` rotation tooling (the `v1:` prefix makes it possible): later.
 - Admin token rotation without redeploy, and an admin audit log: considered for **M8**.
-- Security headers (helmet), CORS policy, `npm audit` in CI: **M9**.
+- Instant cross-instance auth-cache invalidation (Redis pub/sub): later; today bounded by a 10 s TTL.
+- Static egress IPs + database IP allow-listing: needs a paid hosting plan.
