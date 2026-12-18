@@ -1,6 +1,6 @@
 # Architecture
 
-> Living document: updated at the end of every milestone. Last update: **M2**.
+> Living document: updated at the end of every milestone. Last update: **M3**.
 
 ## 1. What the system is
 
@@ -29,15 +29,19 @@ flowchart LR
 | Routes | `src/routes/` | `/health`, `/ready` | M0 |
 | | | `/admin/*` (projects, keys), `/v1/me` | M1 |
 | | | `/v1/chat`, `/v1/models`, `/admin/providers` | M2 |
+| | | `/v1/usage`, `/admin/projects/:id/usage`, `/admin/projects/:id/usage/logs` | M3 |
 | Services | `src/services/` | Business rules: projects, API keys, authentication | M1 |
 | | | `chat.service` (route model → adapter → OpenAI format), `providerKeys.service` | M2 |
+| | | `usageRecorder` (batched write-behind), `usage.service` (aggregation reports) | M3 |
 | Models | `src/models/` | Mongoose schemas + indexes: `Project`, `ApiKey` | M1 |
 | | | `ProviderCredential` (encrypted provider keys) | M2 |
+| | | `UsageLog` (one row per chat attempt, TTL retention) | M3 |
 | Providers | `src/providers/` | Adapter contract, `ProviderError` kinds, model catalog, mock + Gemini adapters, registry | M2 |
 | Schemas | `src/schemas/` | Zod request schemas | M1 |
 | Shared lib | `src/lib/` | Logger, `AppError` | M0 |
 | | | `apiKeys` (generate/hash/safeEqual), `bearer` | M1 |
 | | | `crypto` (AES-256-GCM encrypt/decrypt/mask) | M2 |
+| | | `cost` (integer nano-USD) · middleware `trackUsage` | M3 |
 
 ## 3. Request pipeline (order matters)
 
@@ -46,7 +50,7 @@ flowchart LR
   A[requestId] --> B[express.json 1 MB] --> C[health routes]
   C --> D["/admin: adminAuth → validate → handler"]
   D --> V["/v1: authKey → handler"]
-  V --> CH["/v1/chat: requireScope chat → validate → chat.service → adapter"]
+  V --> CH["/v1/chat: trackUsage → requireScope chat → validate → chat.service → adapter"]
   CH --> N[notFound] --> E[errorHandler]
 ```
 
@@ -56,7 +60,7 @@ Layering: **routes** (HTTP only) → **services** (business rules, throw `AppErr
 
 | Store | Holds | Why this store |
 |---|---|---|
-| MongoDB | projects, API keys (M1), usage logs (M3) | Durable, queryable, aggregations for the dashboard |
+| MongoDB | projects, API keys (M1), provider credentials (M2), usage logs (M3) | Durable, queryable, aggregations for the dashboard |
 | Redis | (M5+) rate-limit counters, budget reservations, cache | In-memory, atomic, shared by all instances, TTLs |
 
 ### MongoDB collections
@@ -66,6 +70,7 @@ Layering: **routes** (HTTP only) → **services** (business rules, throw `AppErr
 | `projects` | `name`, `description`, `status` (active/disabled), timestamps | `name` unique |
 | `apikeys` | `projectId`, `name`, `prefix`, `hash`, `scopes`, `expiresAt`, `revokedAt`, `lastUsedAt` | `hash` unique · `{projectId, createdAt:-1}` |
 | `providercredentials` | `provider` (gemini/groq), `ciphertext` (`v1:iv:tag:ct`), `last4` | `provider` unique |
+| `usagelogs` | `projectId`, `keyId`, `requestId`, `model`, `provider`, `status`, `httpStatus`, `errorCode`, tokens, `costNanoUsd`, `latencyMs`, `stream`, `createdAt` | `{projectId, createdAt:-1}` · TTL on `createdAt` (`USAGE_RETENTION_DAYS`) |
 
 ## 5. Cross-cutting conventions
 
@@ -78,6 +83,8 @@ Layering: **routes** (HTTP only) → **services** (business rules, throw `AppErr
 - **Output:** explicit serializers (`toPublicProject`, `toPublicKey`). Internal fields never leak.
 - **Dependency injection:** `createApp({ checks, adminKey, providers })` receives its dependencies so tests can swap in fakes (e.g. a Gemini adapter with a fake `fetch`).
 - **Providers:** every adapter implements `chat(request, {apiKey, signal}) → {content, finishReason, usage}` and throws only `ProviderError` with a `kind` (`auth`, `rate_limited`, `timeout`, `unavailable`, `bad_request`, `not_configured`). Kinds map to 502/503/504/400 for clients; upstream text is logged, never forwarded.
+- **Money:** integer nano-USD (`costNanoUsd`) everywhere; converted to `costUsd` only in responses.
+- **Usage logging:** `trackUsage` records every authenticated chat outcome on `res 'close'`; rows are batched (1 s / 100 rows) and flushed on shutdown.
 - **Chat format:** OpenAI Chat Completions request/response shape, plus a `provider` field and `X-Gateway-Provider` / `X-Gateway-Latency-Ms` headers.
 
 ## 6. Trust boundaries

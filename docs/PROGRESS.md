@@ -5,7 +5,7 @@
 | M0 Project skeleton | ✅ Done | 2026-12-13 | [M0](milestones/M0-project-skeleton.md) |
 | M1 Projects + API keys | ✅ Done | 2026-12-16 | [M1](milestones/M1-projects-and-api-keys.md) |
 | M2 Provider adapters + `POST /v1/chat` | ✅ Done | 2026-12-18 | [M2](milestones/M2-providers-and-chat.md) |
-| M3 Usage + cost logging | ⏳ Planned | | |
+| M3 Usage + cost logging | ✅ Done | 2026-12-18 | [M3](milestones/M3-usage-and-cost.md) |
 | M4 SSE streaming | ⏳ Planned | | |
 | M5 Redis rate limits | ⏳ Planned | | |
 | M6 Budgets | ⏳ Planned | | |
@@ -37,3 +37,11 @@
 - `POST /v1/chat` (OpenAI-style) and `GET /v1/models`; client-disconnect aborts the provider call.
 - 104 tests. Live smoke test: mock chat 200, Gemini without key 503 `provider_not_configured`.
 - **Next (M3):** usage logs with cost per request, written off the request path; usage summary endpoint.
+
+### 2026-12-18: M3
+- `UsageLog` model (compound + TTL indexes) and integer nano-USD cost function.
+- Batched write-behind `usageRecorder` (bounded queue, retry, single-flight, flush on shutdown).
+- `trackUsage` middleware logs every chat outcome (success, errors, disconnects); `X-Gateway-Cost-Usd` header.
+- Usage reports via aggregation: `/admin/projects/:id/usage`, `/admin/projects/:id/usage/logs`, `/v1/usage`.
+- 124 tests. Live smoke: 3 mock calls + 1 unknown model → summary shows 4 requests, 1 error.
+- **Next (M4):** SSE streaming (`stream: true`), usage from the final chunk, mid-stream errors and disconnects.

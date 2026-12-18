@@ -89,3 +89,21 @@ Each decision is short: **context → options → decision → consequences**. N
 ## ADR-019: Provider failures map to 502/503/504, never to the client's 401
 - **Decision:** `auth`→502, `rate_limited`→503, `timeout`→504, `unavailable`→502, `bad_request`→400, `not_configured`→503. Upstream messages are logged, not returned.
 - **Consequences:** Clients aren't misled about their own credentials; no internal details leak; `retryable` is ready for M7.
+
+## ADR-020: Integer nano-USD for all money
+- **Options:** Float USD, Mongo `Decimal128`, integer minor units.
+- **Decision:** `costNanoUsd` integers (1 USD = 10⁹). Convert to decimal only for display.
+- **Consequences:** Exact sums; works with Redis `INCRBY` for budgets (M6). Safe up to ~$9M per counter.
+
+## ADR-021: Write-behind usage logging with a bounded queue
+- **Options:** Inline insert per request; external queue (Kafka/BullMQ); in-process batching.
+- **Decision:** In-process recorder: flush every 1 s or 100 rows with `insertMany(ordered:false)`, retry on failure, cap at 10,000 rows (drop oldest), flush on shutdown.
+- **Consequences:** Zero added request latency and ~100× fewer writes. Up to ~1 s of rows can be lost on a hard crash, acceptable for analytics, never used for enforcement.
+
+## ADR-022: Log every chat outcome through one response hook
+- **Decision:** `trackUsage` listens to `res 'close'`; routes and the error handler communicate through `res.locals`.
+- **Consequences:** Failures and disconnects are logged without per-route try/catch; unauthenticated requests are not logged (no tenant).
+
+## ADR-023: TTL index for retention
+- **Decision:** `usagelogs.createdAt` TTL index, `USAGE_RETENTION_DAYS` (default 90).
+- **Consequences:** Bounded storage with no cron job; changing the retention requires updating the index (`collMod`) on existing deployments.

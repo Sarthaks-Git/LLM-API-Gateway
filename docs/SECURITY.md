@@ -1,6 +1,6 @@
 # Security
 
-> Living document: each milestone adds the threats it introduces and how they're handled. Last update: **M2**.
+> Living document: each milestone adds the threats it introduces and how they're handled. Last update: **M3**.
 
 ## Principles
 
@@ -36,6 +36,10 @@
 | T21 | Resource exhaustion from hung providers | Timeout on every provider call (`PROVIDER_TIMEOUT_MS`); call aborted when the client disconnects | `gemini.js`, `v1.routes.js` | M2 |
 | T22 | Calling arbitrary/expensive models; prototype tricks | Model catalog allowlist with `Object.hasOwn`; Zod limits on messages, sizes, `max_tokens`, `temperature` | `catalog.js`, `chat.schemas.js` | M2 |
 | T23 | Unauthorized use of chat | `requireScope('chat')` on `/v1/chat` | `v1.routes.js` | M2 |
+| T24 | Reading another project's usage (IDOR) | `/v1/usage` derives the project from the authenticated key, not from input | `v1.routes.js` | M3 |
+| T25 | Memory exhaustion while the DB is down | Usage queue capped at 10,000 rows (drop oldest) | `usageRecorder.js` | M3 |
+| T26 | Unbounded log growth / storing data forever | TTL index deletes usage rows after `USAGE_RETENTION_DAYS`; no prompts or answers are stored, only counts | `UsageLog.js` | M3 |
+| T27 | Expensive report queries | Range limited to 366 days; queries use the `{projectId, createdAt}` index | `schemas/common.js`, `UsageLog.js` | M3 |
 
 ## Known gaps (planned)
 

@@ -66,6 +66,9 @@ docs/               architecture, decisions, workflows, progress, milestone guid
 | GET | `/v1/me` | project API key | Check which project and key you are |
 | GET | `/v1/models` | project API key | Models you can call |
 | POST | `/v1/chat` | project API key (`chat` scope) | OpenAI-style chat completion (mock, Gemini) |
+| GET | `/v1/usage` | project API key | Your project's usage and cost (`?from&to`) |
+| GET | `/admin/projects/:id/usage` | admin token | Usage summary per model (`?from&to`) |
+| GET | `/admin/projects/:id/usage/logs` | admin token | Recent request logs (`?limit&status`) |
 | GET | `/admin/providers` | admin token | Which provider keys are configured (masked) |
 | PUT, DELETE | `/admin/providers/:provider/key` | admin token | Store (encrypted) / remove a provider key |
 
@@ -78,14 +81,14 @@ Errors always look like `{"error":{"code","message","requestId"}}`.
 - [Security](docs/SECURITY.md): threats and mitigations
 - [Workflows](docs/WORKFLOWS.md): setup, dev loop, tests
 - [Progress](docs/PROGRESS.md): milestone log
-- Milestone guides: [M0 Skeleton](docs/milestones/M0-project-skeleton.md) · [M1 Projects + API keys](docs/milestones/M1-projects-and-api-keys.md) · [M2 Providers + chat](docs/milestones/M2-providers-and-chat.md)
+- Milestone guides: [M0 Skeleton](docs/milestones/M0-project-skeleton.md) · [M1 Projects + API keys](docs/milestones/M1-projects-and-api-keys.md) · [M2 Providers + chat](docs/milestones/M2-providers-and-chat.md) · [M3 Usage + cost](docs/milestones/M3-usage-and-cost.md)
 
 ## Roadmap
 
 - [x] M0: Project skeleton, config validation, health/readiness, error format
 - [x] M1: Projects and API keys
 - [x] M2: Provider adapters (mock, Gemini) and `POST /v1/chat`
-- [ ] M3: Usage and cost logging
+- [x] M3: Usage and cost logging
 - [ ] M4: SSE streaming
 - [ ] M5: Redis rate limiting
 - [ ] M6: Budgets
