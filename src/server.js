@@ -32,6 +32,8 @@ async function start() {
     forceExit.unref();
 
     server.close(async () => {
+      // Write buffered usage rows BEFORE closing Mongo.
+      await app.locals.usageRecorder.stop().catch(() => {});
       await Promise.allSettled([disconnectMongo(), disconnectRedis()]);
       logger.info('shutdown complete');
       process.exit(0);

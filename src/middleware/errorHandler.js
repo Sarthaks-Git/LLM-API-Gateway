@@ -38,6 +38,9 @@ export function errorHandler(err, req, res, next) {
     logger.error('unhandled error', { requestId: req.id, name: err.name, stack: err.stack });
   }
 
+  // Let the usage tracker know how this request ended.
+  res.locals.errorCode = code;
+
   const body = { code, message, requestId: req.id };
   if (details !== undefined) body.details = details;
   res.status(status).json({ error: body });

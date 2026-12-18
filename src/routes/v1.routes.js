@@ -6,6 +6,8 @@ import { chatBody } from '../schemas/chat.schemas.js';
 import { AppError } from '../lib/errors.js';
 import { listModels } from '../providers/catalog.js';
 import { runChat, toChatCompletion } from '../services/chat.service.js';
+import { trackUsage } from '../middleware/trackUsage.js';
+import { costNanoUsd, nanoToUsd } from '../lib/cost.js';
 
 /** An AbortSignal that fires if the client hangs up before we answer. */
 function clientGoneSignal(res) {
@@ -19,7 +21,7 @@ function clientGoneSignal(res) {
   return controller.signal;
 }
 
-export function v1Router({ providers }) {
+export function v1Router({ providers, usageRecorder }) {
   const router = Router();
   router.use(authKey);
 
@@ -37,13 +39,25 @@ export function v1Router({ providers }) {
     res.json({ object: 'list', data: listModels().filter((m) => providers[m.provider]) });
   });
 
-  router.post('/chat', requireScope('chat'), validate({ body: chatBody }), async (req, res) => {
+  // trackUsage goes BEFORE validation so even rejected requests are logged.
+  router.post('/chat', trackUsage(usageRecorder), requireScope('chat'), validate({ body: chatBody }), async (req, res) => {
     const body = req.valid.body;
     if (body.stream) {
       throw new AppError(400, 'streaming_not_supported', 'Streaming is not supported yet; omit "stream"');
     }
-    const out = await runChat({ providers, body, signal: clientGoneSignal(res), requestId: req.id });
+    const out = await runChat({
+      providers,
+      body,
+      signal: clientGoneSignal(res),
+      requestId: req.id,
+      onResolved: (m) => {
+        res.locals.model = m.id;
+        res.locals.provider = m.provider;
+      },
+    });
+    res.locals.usage = out.result.usage; // for the usage tracker
     res.set('X-Gateway-Provider', out.model.provider);
+    res.set('X-Gateway-Cost-Usd', nanoToUsd(costNanoUsd(out.model.price, out.result.usage)).toFixed(9));
     res.set('X-Gateway-Latency-Ms', String(out.latencyMs));
     res.json(toChatCompletion(out));
   });

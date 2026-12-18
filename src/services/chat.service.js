@@ -30,8 +30,9 @@ export function toProviderRequest(model, body) {
 /**
  * @returns {Promise<{ result, model, latencyMs }>}
  */
-export async function runChat({ providers, body, signal, requestId }) {
+export async function runChat({ providers, body, signal, requestId, onResolved }) {
   const { model, adapter } = resolveModel(providers, body.model);
+  onResolved?.(model); // lets the caller record model/provider even if the call fails
   const apiKey = adapter.needsApiKey ? await resolveProviderKey(model.provider) : undefined;
 
   const started = performance.now();
