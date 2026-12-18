@@ -1,0 +1,36 @@
+# Render Blueprint: Render reads this file to create the service.
+# Step-by-step instructions: docs/DEPLOY.md
+services:
+  - type: web
+    name: llm-api-gateway
+    runtime: docker # build from ./Dockerfile
+    plan: free # 0.1 CPU / 512 MB; sleeps after 15 min idle (first request then takes ~1 min)
+    region: singapore # closest to India; cannot be changed later
+    healthCheckPath: /ready # deploys go live only once Mongo and Redis are reachable
+    autoDeployTrigger: checksPass # deploy a commit only after GitHub Actions CI passes
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Render puts one proxy in front of the app; trust it so req.ip is the real
+      # client IP (used by failed-auth throttling), not the proxy's.
+      - key: TRUST_PROXY
+        value: "1"
+      - key: CHAOS_ENABLED
+        value: "false"
+      # Generated once by Render: a random base64-encoded 256-bit value.
+      # ENCRYPTION_KEY must NEVER change afterwards, or stored provider keys can't be decrypted.
+      - key: ADMIN_API_KEY
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      # Secrets you paste into the Render dashboard when creating the Blueprint.
+      - key: MONGO_URI # MongoDB Atlas connection string
+        sync: false
+      - key: REDIS_URL # Upstash Redis URL, starts with rediss:// (TLS)
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
