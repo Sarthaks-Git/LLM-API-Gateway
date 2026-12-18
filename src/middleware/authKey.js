@@ -7,7 +7,7 @@
 import { AppError } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
 import { getBearerToken } from '../lib/bearer.js';
-import { authenticateKey } from '../services/apiKeys.service.js';
+import { authenticateKey, isCachedKey } from '../services/apiKeys.service.js';
 import { effectiveLimits, publicBudget } from '../services/projects.service.js';
 
 /**
@@ -36,7 +36,10 @@ export function createAuthKey({ limiter = null, authFailPerMinute = 30 } = {}) {
   }
 
   return async function authKey(req, res, next) {
-    if (await throttled(req, res)) {
+    // A key that authenticated moments ago (auth cache hit) skips the Redis
+    // round trip of the failed-attempt check: that check exists to protect
+    // the database from guessing, and a cache hit doesn't touch the database.
+    if (!isCachedKey(getBearerToken(req)) && (await throttled(req, res))) {
       throw new AppError(429, 'too_many_auth_failures', 'Too many invalid API key attempts; try again later');
     }
     try {

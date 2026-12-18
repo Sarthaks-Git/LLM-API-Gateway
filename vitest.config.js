@@ -16,6 +16,9 @@ export default defineConfig({
       // Make sure tests never pick up real provider keys from the shell.
       GEMINI_API_KEY: '',
       GROQ_API_KEY: '',
+      // Tests change keys/projects directly in the DB, so caching is off by
+      // default; tests/authCache.test.js turns it on explicitly.
+      AUTH_CACHE_TTL_MS: '0',
     },
   },
 });

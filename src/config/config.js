@@ -65,6 +65,10 @@ const envSchema = z.object({
   CHAOS_ENABLED: bool.default('false'),
   // Browser origins allowed to call the API (comma-separated), e.g.
   // "https://app.example.com,https://admin.example.com". Empty = no CORS (server-to-server only).
+  // How long a successful API key lookup is cached in memory (ms). 0 disables
+  // the cache. This is also the longest a revoked key can keep working on OTHER
+  // instances (the instance that handled the revoke clears its cache at once).
+  AUTH_CACHE_TTL_MS: z.coerce.number().int().min(0).max(300_000).default(10_000),
   CORS_ORIGINS: z
     .string()
     .default('')

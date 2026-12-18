@@ -3,6 +3,7 @@
 import { Project } from '../models/Project.js';
 import { AppError } from '../lib/errors.js';
 import config from '../config/config.js';
+import { invalidateAuthCache } from './authCache.js';
 
 const DUPLICATE_KEY = 11000; // MongoDB error code for a unique-index violation
 
@@ -105,5 +106,6 @@ export async function updateProject(id, changes) {
     .lean()
     .catch(rethrowDuplicate);
   if (!project) throw new AppError(404, 'project_not_found', 'Project not found');
+  invalidateAuthCache(); // new limits/budget/status apply to the very next request
   return toPublicProject(project);
 }

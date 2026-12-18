@@ -25,6 +25,7 @@ import { createProviderRouter } from './providers/router.js';
 import { createChaos } from './providers/chaos.js';
 import { createUsageRecorder } from './services/usageRecorder.js';
 import { UsageLog } from './models/UsageLog.js';
+import { configureAuthCache } from './services/authCache.js';
 
 const DASHBOARD_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dashboard/dist');
 
@@ -44,8 +45,10 @@ export function createApp({
   },
   chaosEnabled = config.CHAOS_ENABLED,
   corsOrigins = config.CORS_ORIGINS,
+  authCacheTtlMs = config.AUTH_CACHE_TTL_MS,
 } = {}) {
   const app = express();
+  configureAuthCache({ ttlMs: authCacheTtlMs });
   // Behind N proxies, take the client IP from X-Forwarded-For (used for
   // failed-auth throttling). 0 = no proxy: use the socket address.
   app.set('trust proxy', trustProxy);
