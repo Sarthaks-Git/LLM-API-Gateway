@@ -4,9 +4,17 @@ import { Router } from 'express';
 import { adminAuth } from '../middleware/adminAuth.js';
 import { validate } from '../middleware/validate.js';
 import { idParams, listQuery } from '../schemas/common.js';
-import { createProjectBody, updateProjectBody, createKeyBody } from '../schemas/admin.schemas.js';
+import {
+  createProjectBody,
+  updateProjectBody,
+  createKeyBody,
+  providerParams,
+  setProviderKeyBody,
+} from '../schemas/admin.schemas.js';
 import * as projects from '../services/projects.service.js';
 import * as keys from '../services/apiKeys.service.js';
+import * as providerKeys from '../services/providerKeys.service.js';
+import { AppError } from '../lib/errors.js';
 
 export function adminRouter({ adminKey }) {
   const router = Router();
@@ -56,6 +64,27 @@ export function adminRouter({ adminKey }) {
 
   router.post('/keys/:id/revoke', validate({ params: idParams }), async (req, res) => {
     res.json(await keys.revokeKey(req.valid.params.id));
+  });
+
+  // ---- provider keys (the gateway's own Gemini/Groq keys) ----
+  // Responses only ever contain a masked hint ("…a1B2"), never the key.
+
+  router.get('/providers', async (req, res) => {
+    res.json({ data: await providerKeys.listProviderKeys() });
+  });
+
+  router.put(
+    '/providers/:provider/key',
+    validate({ params: providerParams, body: setProviderKeyBody }),
+    async (req, res) => {
+      res.json(await providerKeys.setProviderKey(req.valid.params.provider, req.valid.body.apiKey));
+    },
+  );
+
+  router.delete('/providers/:provider/key', validate({ params: providerParams }), async (req, res) => {
+    const removed = await providerKeys.deleteProviderKey(req.valid.params.provider);
+    if (!removed) throw new AppError(404, 'provider_key_not_found', 'No stored key for this provider');
+    res.status(204).end();
   });
 
   return router;

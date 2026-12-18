@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { PROJECT_STATUSES } from '../models/Project.js';
 import { SCOPES } from '../models/ApiKey.js';
+import { KEYED_PROVIDERS } from '../models/ProviderCredential.js';
 
 const name = z.string().trim().min(1).max(100);
 
@@ -24,4 +25,13 @@ export const createKeyBody = z.object({
   scopes: z.array(z.enum(SCOPES)).min(1).optional(),
   // Optional expiry, e.g. 30 → the key stops working after 30 days.
   expiresInDays: z.number().int().min(1).max(365).optional(),
+});
+
+// ---- provider keys ----
+
+export const providerParams = z.object({ provider: z.enum(KEYED_PROVIDERS) });
+
+export const setProviderKeyBody = z.object({
+  // Real provider keys are 30-60 chars; the bounds just reject obvious junk.
+  apiKey: z.string().trim().min(10).max(500),
 });
