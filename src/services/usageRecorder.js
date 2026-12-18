@@ -46,7 +46,11 @@ export function createUsageRecorder({ model, flushIntervalMs = 1000, maxBatch = 
     flushing = (async () => {
       try {
         // ordered:false → one bad row doesn't stop the rest from being inserted.
-        await model.insertMany(batch, { ordered: false });
+        // lean:true → skip building a full Mongoose document per row. Hydrating and
+        // validating 100 documents blocked the event loop for 20-70 ms on every
+        // flush, which showed up as latency spikes once a second under load.
+        // The rows are built with correct types by trackUsage, so nothing is lost.
+        await model.insertMany(batch, { ordered: false, lean: true });
       } catch (err) {
         // Put the batch back (at the front) to retry on the next tick, within the cap.
         queue = batch.concat(queue).slice(-maxQueue);

@@ -14,7 +14,7 @@ describe('usage recorder (write-behind)', () => {
     await rec.flush();
     expect(model.insertMany).toHaveBeenCalledTimes(1);
     expect(model.insertMany.mock.calls[0][0]).toEqual([{ n: 1 }, { n: 2 }]);
-    expect(model.insertMany.mock.calls[0][1]).toEqual({ ordered: false });
+    expect(model.insertMany.mock.calls[0][1]).toEqual({ ordered: false, lean: true });
     await rec.stop();
   });
 
@@ -79,6 +79,6 @@ describe('usage recorder (write-behind)', () => {
     const rec = createUsageRecorder({ model, flushIntervalMs: 60_000 });
     rec.record({ last: true });
     await rec.stop();
-    expect(model.insertMany).toHaveBeenCalledWith([{ last: true }], { ordered: false });
+    expect(model.insertMany).toHaveBeenCalledWith([{ last: true }], { ordered: false, lean: true });
   });
 });

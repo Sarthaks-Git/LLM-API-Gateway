@@ -9,6 +9,7 @@
 //   res.locals.model / .provider / .usage / .stream   set by the chat route
 //   res.locals.fallbackFrom                           set when a fallback model answered (M7)
 //   res.locals.errorCode                               set by errorHandler
+import mongoose from 'mongoose';
 import { getModel } from '../providers/catalog.js';
 import { costNanoUsd } from '../lib/cost.js';
 
@@ -24,9 +25,11 @@ export function trackUsage(recorder) {
       // A disconnect before we finished counts as an error even if the status was 200.
       const ok = res.statusCode < 400 && !l.errorCode && res.writableFinished;
 
-      recorder.record({
-        projectId: req.auth.projectId,
-        keyId: req.auth.keyId,
+      // Rows are inserted "lean" (no Mongoose casting or validation, see
+      // usageRecorder.js), so build them with the exact stored types here.
+      recorder.record(withoutUndefined({
+        projectId: new mongoose.Types.ObjectId(req.auth.projectId),
+        keyId: new mongoose.Types.ObjectId(req.auth.keyId),
         requestId: req.id,
         model: modelId,
         provider: l.provider,
@@ -41,8 +44,14 @@ export function trackUsage(recorder) {
         latencyMs: Math.round(performance.now() - started),
         stream: Boolean(l.stream),
         createdAt: new Date(),
-      });
+      }));
     });
     next();
   };
+}
+
+/** Leave unset fields out of the stored row instead of storing nulls. */
+function withoutUndefined(row) {
+  for (const k of Object.keys(row)) if (row[k] === undefined) delete row[k];
+  return row;
 }
