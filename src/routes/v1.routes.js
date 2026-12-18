@@ -1,6 +1,7 @@
 // Client-facing API. Every route needs a valid project API key.
 import { Router } from 'express';
-import { authKey, requireScope } from '../middleware/authKey.js';
+import { createAuthKey, requireScope } from '../middleware/authKey.js';
+import { rateLimit } from '../middleware/rateLimit.js';
 import { validate } from '../middleware/validate.js';
 import { chatBody } from '../schemas/chat.schemas.js';
 import { listModels } from '../providers/catalog.js';
@@ -23,9 +24,9 @@ function clientGoneSignal(res) {
   return controller.signal;
 }
 
-export function v1Router({ providers, usageRecorder }) {
+export function v1Router({ providers, usageRecorder, limiter, rateLimitOptions }) {
   const router = Router();
-  router.use(authKey);
+  router.use(createAuthKey({ limiter, authFailPerMinute: rateLimitOptions.authFailPerMinute }));
 
   // "Who am I?": lets a client check its key works, without spending tokens.
   router.get('/me', (req, res) => {
@@ -48,27 +49,35 @@ export function v1Router({ providers, usageRecorder }) {
   });
 
   // trackUsage goes BEFORE validation so even rejected requests are logged.
-  router.post('/chat', trackUsage(usageRecorder), requireScope('chat'), validate({ body: chatBody }), async (req, res) => {
-    const body = req.valid.body;
-    const signal = clientGoneSignal(res);
-    if (body.stream) return handleChatStream(req, res, { providers, body, signal });
+  // Order: log everything → check permission → check limits → validate → run.
+  router.post(
+    '/chat',
+    trackUsage(usageRecorder),
+    requireScope('chat'),
+    rateLimit(limiter, { failOpen: rateLimitOptions.failOpen }),
+    validate({ body: chatBody }),
+    async (req, res) => {
+      const body = req.valid.body;
+      const signal = clientGoneSignal(res);
+      if (body.stream) return handleChatStream(req, res, { providers, body, signal });
 
-    const out = await runChat({
-      providers,
-      body,
-      signal,
-      requestId: req.id,
-      onResolved: (m) => {
-        res.locals.model = m.id;
-        res.locals.provider = m.provider;
-      },
-    });
-    res.locals.usage = out.result.usage; // for the usage tracker
-    res.set('X-Gateway-Provider', out.model.provider);
-    res.set('X-Gateway-Cost-Usd', nanoToUsd(costNanoUsd(out.model.price, out.result.usage)).toFixed(9));
-    res.set('X-Gateway-Latency-Ms', String(out.latencyMs));
-    res.json(toChatCompletion(out));
-  });
+      const out = await runChat({
+        providers,
+        body,
+        signal,
+        requestId: req.id,
+        onResolved: (m) => {
+          res.locals.model = m.id;
+          res.locals.provider = m.provider;
+        },
+      });
+      res.locals.usage = out.result.usage; // for the usage tracker
+      res.set('X-Gateway-Provider', out.model.provider);
+      res.set('X-Gateway-Cost-Usd', nanoToUsd(costNanoUsd(out.model.price, out.result.usage)).toFixed(9));
+      res.set('X-Gateway-Latency-Ms', String(out.latencyMs));
+      res.json(toChatCompletion(out));
+    },
+  );
 
   return router;
 }

@@ -19,6 +19,7 @@ const LUA = readFileSync(new URL('../lib/lua/tokenBucket.lua', import.meta.url),
  * @param {string} [opts.prefix]  key namespace (tests use their own)
  */
 export function createRateLimiter(redis, { prefix = 'rl:' } = {}) {
+  prefix ??= 'rl:';
   // defineCommand sends the script once and then calls it by its SHA1
   // (EVALSHA), so the script body isn't re-sent on every request.
   if (!redis.tokenBucket) redis.defineCommand('tokenBucket', { numberOfKeys: 1, lua: LUA });
@@ -51,5 +52,7 @@ export function createRateLimiter(redis, { prefix = 'rl:' } = {}) {
 
     /** Generic single bucket (used for failed-auth throttling). */
     take: (key, perMinute) => bucket(key, perMinute, 1, 1),
+    /** Would a request be allowed? (needs 1 token, removes none) */
+    peek: (key, perMinute) => bucket(key, perMinute, 1, 0),
   };
 }
