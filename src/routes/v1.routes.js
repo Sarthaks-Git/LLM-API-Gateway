@@ -3,10 +3,10 @@ import { Router } from 'express';
 import { authKey, requireScope } from '../middleware/authKey.js';
 import { validate } from '../middleware/validate.js';
 import { chatBody } from '../schemas/chat.schemas.js';
-import { AppError } from '../lib/errors.js';
 import { listModels } from '../providers/catalog.js';
 import { runChat, toChatCompletion } from '../services/chat.service.js';
 import { trackUsage } from '../middleware/trackUsage.js';
+import { handleChatStream } from './chatStream.js';
 import { costNanoUsd, nanoToUsd } from '../lib/cost.js';
 import { rangeQuery } from '../schemas/common.js';
 import { summarizeUsage } from '../services/usage.service.js';
@@ -50,13 +50,13 @@ export function v1Router({ providers, usageRecorder }) {
   // trackUsage goes BEFORE validation so even rejected requests are logged.
   router.post('/chat', trackUsage(usageRecorder), requireScope('chat'), validate({ body: chatBody }), async (req, res) => {
     const body = req.valid.body;
-    if (body.stream) {
-      throw new AppError(400, 'streaming_not_supported', 'Streaming is not supported yet; omit "stream"');
-    }
+    const signal = clientGoneSignal(res);
+    if (body.stream) return handleChatStream(req, res, { providers, body, signal });
+
     const out = await runChat({
       providers,
       body,
-      signal: clientGoneSignal(res),
+      signal,
       requestId: req.id,
       onResolved: (m) => {
         res.locals.model = m.id;

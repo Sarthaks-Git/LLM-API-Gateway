@@ -99,12 +99,6 @@ describe('POST /v1/chat', () => {
     expect(res.body.error.code).toBe('validation_error');
   });
 
-  it('400 streaming_not_supported for stream: true (until M4)', async () => {
-    const res = await chat(key.key, { ...hello, stream: true });
-    expect(res.status).toBe(400);
-    expect(res.body.error.code).toBe('streaming_not_supported');
-  });
-
   it('401 without a key, 403 for a key without the chat scope', async () => {
     expect((await request(app).post('/v1/chat').send(hello)).status).toBe(401);
     await ApiKey.updateOne({ _id: key.id }, { scopes: [] });

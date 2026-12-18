@@ -30,6 +30,24 @@ export function toProviderRequest(model, body) {
 /**
  * @returns {Promise<{ result, model, latencyMs }>}
  */
+function logProviderError(err, requestId) {
+  // Full upstream detail goes to OUR logs; the client gets a clean, generic error.
+  logger.warn('provider error', {
+    requestId,
+    provider: err.provider,
+    kind: err.kind,
+    upstreamStatus: err.upstreamStatus,
+    detail: err.message,
+  });
+}
+
+/** ProviderError → logged + client-facing AppError. Anything else is a bug and is rethrown as-is. */
+export function translateProviderError(err, requestId) {
+  if (!(err instanceof ProviderError)) return err;
+  logProviderError(err, requestId);
+  return toAppError(err);
+}
+
 export async function runChat({ providers, body, signal, requestId, onResolved }) {
   const { model, adapter } = resolveModel(providers, body.model);
   onResolved?.(model); // lets the caller record model/provider even if the call fails
@@ -40,17 +58,45 @@ export async function runChat({ providers, body, signal, requestId, onResolved }
     const result = await adapter.chat(toProviderRequest(model, body), { apiKey, signal });
     return { result, model, latencyMs: Math.round(performance.now() - started) };
   } catch (err) {
-    if (!(err instanceof ProviderError)) throw err; // a bug: let the error handler 500 it
-    // Full upstream detail goes to OUR logs; the client gets a clean, generic error.
-    logger.warn('provider error', {
-      requestId,
-      provider: err.provider,
-      kind: err.kind,
-      upstreamStatus: err.upstreamStatus,
-      detail: err.message,
-    });
-    throw toAppError(err);
+    throw translateProviderError(err, requestId); // a non-provider error is a bug → 500
   }
+}
+
+/**
+ * Start a streaming chat and wait for the FIRST event before returning.
+ *
+ * Why wait? Until we send the first byte, we can still answer with a normal
+ * HTTP error status (401/429/503/504...). Once SSE headers are sent the status
+ * is locked at 200 and errors can only be reported inside the stream. Waiting
+ * for the first event means most failures (bad key, rate limit, provider down)
+ * still get a proper status code.
+ */
+export async function openChatStream({ providers, body, signal, requestId, onResolved }) {
+  const { model, adapter } = resolveModel(providers, body.model);
+  onResolved?.(model);
+  if (typeof adapter.stream !== 'function') {
+    throw new AppError(400, 'streaming_not_supported', `Model "${model.id}" does not support streaming`);
+  }
+  const apiKey = adapter.needsApiKey ? await resolveProviderKey(model.provider) : undefined;
+  const iterator = adapter.stream(toProviderRequest(model, body), { apiKey, signal })[Symbol.asyncIterator]();
+  try {
+    const first = await iterator.next();
+    return { model, iterator, first };
+  } catch (err) {
+    throw translateProviderError(err, requestId);
+  }
+}
+
+/** One OpenAI-style streaming chunk. */
+export function toChunk({ id, created, model }, delta, finishReason = null) {
+  return {
+    id,
+    object: 'chat.completion.chunk',
+    created,
+    model: model.id,
+    provider: model.provider,
+    choices: [{ index: 0, delta, finish_reason: finishReason }],
+  };
 }
 
 /** Our result → OpenAI Chat Completions response JSON. */
