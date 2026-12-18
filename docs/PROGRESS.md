@@ -9,7 +9,7 @@
 | M4 SSE streaming | ✅ Done | 2026-12-18 | [M4](milestones/M4-sse-streaming.md) |
 | M5 Redis rate limits | ✅ Done | 2026-12-18 | [M5](milestones/M5-rate-limiting.md) |
 | M6 Budgets | ✅ Done | 2026-12-18 | [M6](milestones/M6-budgets.md) |
-| M7 Groq, retries, circuit breaker, failover | ⏳ Planned | | |
+| M7 Groq, retries, circuit breaker, failover | ✅ Done | 2026-12-18 | [M7](milestones/M7-resilience.md) |
 | M8 Dashboard | ⏳ Planned | | |
 | M9 Production: Docker, CI, deploy, load tests | ⏳ Planned | | |
 | M10 Caching (optional) | ⏳ Planned | | |
@@ -67,4 +67,11 @@
 - `enforceBudget` middleware: worst-case estimate, 402 `budget_exceeded`, downgrade, warn, `X-Budget-*` headers, settle on close, fail closed.
 - `GET /v1/budget`, `GET /admin/projects/:id/budget`.
 - 174 tests. Live smoke: budget set → `X-Budget-Remaining-Usd` header, `/v1/budget` report.
-- **Next (M7):** Groq adapter, retries with backoff + jitter, circuit breaker, failover between providers, chaos switch.
+
+### 2026-12-18: M7
+- OpenAI-compatible adapter; Groq registered (chat + streaming, 498, `x_groq.usage`).
+- `withRetry` (exponential backoff + full jitter), circuit breaker (closed/open/half-open, fake-clock tests).
+- Provider router + `withFailover` for chat and streams; catalog `fallbacks`; `X-Gateway-Fallback-From`; `provider_circuit_open`.
+- Chaos switch (`CHAOS_ENABLED`, `/admin/chaos`), `/admin/providers/health`.
+- 209 tests. Live smoke: chaos breaks `mock` → 6/6 requests answered by `mock-2`, breaker open after 5.
+- **Next (M8):** dashboard API (time series, p50/p95 latency, error rates) + React dashboard.

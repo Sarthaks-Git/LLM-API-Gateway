@@ -154,3 +154,23 @@ Each decision is short: **context → options → decision → consequences**. N
 ## ADR-034: Budgets fail closed by default
 - **Decision:** `BUDGET_FAIL_OPEN=false`: if Redis is unavailable, requests of projects WITH a budget get 503 `budget_unavailable`.
 - **Consequences:** Spending promises hold during outages; projects without budgets are unaffected.
+
+## ADR-035: One OpenAI-compatible adapter for Groq (and similar providers)
+- **Decision:** `createOpenAICompatibleProvider({name, baseUrl})`; Groq is a configuration of it. Groq's 498 maps to `unavailable`.
+- **Consequences:** New compatible providers cost one line plus catalog entries.
+
+## ADR-036: Retry only transient errors, with exponential backoff + full jitter
+- **Decision:** `PROVIDER_RETRIES` (2) per candidate, delay `random(0, min(2 s, 200 ms × 2^n))`, cancelled on client disconnect.
+- **Consequences:** Blips are hidden; synchronized retry storms are avoided; latency bounded.
+
+## ADR-037: Per-provider, in-memory circuit breakers
+- **Decision:** Open after `BREAKER_FAILURE_THRESHOLD` (5) consecutive transient failures, for `BREAKER_COOLDOWN_MS` (30 s); half-open allows one trial. Client errors don't count.
+- **Consequences:** Fail fast during outages; each instance learns independently (no shared state).
+
+## ADR-038: Curated failover chains in the catalog; streaming failover before the first byte only
+- **Decision:** `fallbacks: [...]` per model. Usage, cost and budgets use the model that actually ran; `X-Gateway-Fallback-From` tells the client.
+- **Consequences:** Predictable substitutions. Budget overshoot possible if the fallback is pricier (bounded, as in ADR-031).
+
+## ADR-039: Chaos switch is opt-in and absent by default
+- **Decision:** `CHAOS_ENABLED=false` by default; when false, adapters aren't wrapped and `/admin/chaos` doesn't exist.
+- **Consequences:** Failover can be demonstrated and load-tested without risk in production.

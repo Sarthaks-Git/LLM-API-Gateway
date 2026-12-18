@@ -72,6 +72,8 @@ docs/               architecture, decisions, workflows, progress, milestone guid
 | GET | `/v1/budget` | project API key | Your project's budget, spend and remaining (this month) |
 | GET | `/admin/projects/:id/budget` | admin token | Budget status for a project |
 | GET | `/admin/providers` | admin token | Which provider keys are configured (masked) |
+| GET | `/admin/providers/health` | admin token | Circuit-breaker state per provider |
+| GET / PUT / DELETE | `/admin/chaos[/:provider]` | admin token | Inject failures/latency (only when `CHAOS_ENABLED=true`) |
 | PUT, DELETE | `/admin/providers/:provider/key` | admin token | Store (encrypted) / remove a provider key |
 
 Errors always look like `{"error":{"code","message","requestId"}}`.
@@ -83,7 +85,7 @@ Errors always look like `{"error":{"code","message","requestId"}}`.
 - [Security](docs/SECURITY.md): threats and mitigations
 - [Workflows](docs/WORKFLOWS.md): setup, dev loop, tests
 - [Progress](docs/PROGRESS.md): milestone log
-- Milestone guides: [M0 Skeleton](docs/milestones/M0-project-skeleton.md) · [M1 Projects + API keys](docs/milestones/M1-projects-and-api-keys.md) · [M2 Providers + chat](docs/milestones/M2-providers-and-chat.md) · [M3 Usage + cost](docs/milestones/M3-usage-and-cost.md) · [M4 SSE streaming](docs/milestones/M4-sse-streaming.md) · [M5 Rate limiting](docs/milestones/M5-rate-limiting.md) · [M6 Budgets](docs/milestones/M6-budgets.md)
+- Milestone guides: [M0 Skeleton](docs/milestones/M0-project-skeleton.md) · [M1 Projects + API keys](docs/milestones/M1-projects-and-api-keys.md) · [M2 Providers + chat](docs/milestones/M2-providers-and-chat.md) · [M3 Usage + cost](docs/milestones/M3-usage-and-cost.md) · [M4 SSE streaming](docs/milestones/M4-sse-streaming.md) · [M5 Rate limiting](docs/milestones/M5-rate-limiting.md) · [M6 Budgets](docs/milestones/M6-budgets.md) · [M7 Resilience](docs/milestones/M7-resilience.md)
 
 ## Roadmap
 
@@ -94,7 +96,7 @@ Errors always look like `{"error":{"code","message","requestId"}}`.
 - [x] M4: SSE streaming
 - [x] M5: Redis rate limiting
 - [x] M6: Budgets
-- [ ] M7: Groq, retries, circuit breaker, failover
+- [x] M7: Groq, retries, circuit breaker, failover
 - [ ] M8: Dashboard
 - [ ] M9: Docker, deploy, load tests
 - [ ] M10: Caching (exact and semantic)

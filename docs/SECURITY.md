@@ -1,6 +1,6 @@
 # Security
 
-> Living document: each milestone adds the threats it introduces and how they're handled. Last update: **M6**.
+> Living document: each milestone adds the threats it introduces and how they're handled. Last update: **M7**.
 
 ## Principles
 
@@ -52,6 +52,9 @@
 | T38 | Concurrent requests overspending together | Reservations counted in the atomic check; tested with 50 concurrent reservations | `budgetReserve.lua` | M6 |
 | T39 | Budget bypass during Redis outages | Fail closed for budgeted projects (configurable) | `enforceBudget.js` | M6 |
 | T40 | Downgrading to arbitrary models | `downgradeModel` must be in the catalog | `admin.schemas.js` | M6 |
+| T41 | Retry storms amplifying a provider outage | Bounded retries, full jitter, circuit breakers | `resilience.js` | M7 |
+| T42 | Fault injection abused in production | Chaos routes only exist with `CHAOS_ENABLED=true` (default false), admin-only, validated input | `app.js`, `admin.routes.js` | M7 |
+| T43 | Leaking provider details on failover | Upstream messages logged, never forwarded; client sees only kind-based errors | `errors.js` | M7 |
 | T27 | Expensive report queries | Range limited to 366 days; queries use the `{projectId, createdAt}` index | `schemas/common.js`, `UsageLog.js` | M3 |
 
 ## Known gaps (planned)
