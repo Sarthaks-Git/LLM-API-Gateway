@@ -34,6 +34,8 @@ const envSchema = z.object({
   GROQ_API_KEY: optionalSecret,
   // How long to wait for a provider before giving up (ms).
   PROVIDER_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(30000),
+  // Usage logs older than this are deleted automatically (TTL index).
+  USAGE_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
 });
 
 /**
