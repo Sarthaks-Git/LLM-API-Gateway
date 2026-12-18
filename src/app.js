@@ -78,6 +78,8 @@ export function createApp({
           objectSrc: ["'none'"],
           baseUri: ["'none'"],
           formAction: ["'self'"],
+          // HTTPS is enforced by the platform + HSTS; upgrading would break plain-http local runs.
+          upgradeInsecureRequests: null,
         },
       },
     }),

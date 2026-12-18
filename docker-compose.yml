@@ -1,7 +1,31 @@
-# Local infrastructure: `docker compose up -d` starts MongoDB and Redis.
-# The gateway itself runs with `npm run dev` for now; an `api` service is
-# added here in the deployment milestone so the whole stack starts with one command.
+# Local stack.
+#   docker compose up -d mongo redis   -> only the databases (run the gateway with `npm run dev`)
+#   docker compose up -d --build       -> the whole stack, gateway included, on http://localhost:3000
+# Secrets (ADMIN_API_KEY, ENCRYPTION_KEY, provider keys) are read from your .env file.
 services:
+  api:
+    build: .
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Inside the compose network the databases are reached by service name,
+      # so these override the localhost URLs from .env.
+      MONGO_URI: mongodb://mongo:27017/llm_gateway
+      REDIS_URL: redis://redis:6379
+      NODE_ENV: production
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true # the app never writes to disk
+    security_opt:
+      - no-new-privileges:true
+
   mongo:
     image: mongo:7
     ports:

@@ -1,0 +1,15 @@
+# Keep the build context small and secrets out of the image.
+.git
+.env
+.env.*
+!.env.example
+node_modules
+dashboard/node_modules
+dashboard/dist
+coverage
+tests
+docs
+load
+*.log
+.vscode
+.idea
