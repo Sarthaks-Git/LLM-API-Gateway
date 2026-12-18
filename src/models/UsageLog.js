@@ -9,7 +9,8 @@ const usageLogSchema = new mongoose.Schema(
     projectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', required: true },
     keyId: { type: mongoose.Schema.Types.ObjectId, ref: 'ApiKey', required: true },
     requestId: { type: String, required: true },
-    model: { type: String }, // what the client asked for (may be invalid)
+    model: { type: String }, // the model that answered (or what the client asked for, if none did)
+    fallbackFrom: { type: String }, // set when failover served a different model (M7)
     provider: { type: String }, // who actually served it (null if never reached)
     status: { type: String, enum: ['success', 'error'], required: true },
     httpStatus: { type: Number, required: true },

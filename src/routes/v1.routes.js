@@ -74,9 +74,10 @@ export function v1Router({ router: providerRouter, usageRecorder, limiter, rateL
         body,
         signal,
         requestId: req.id,
-        onResolved: (m) => {
+        onResolved: (m, requested) => {
           res.locals.model = m.id;
           res.locals.provider = m.provider;
+          res.locals.fallbackFrom = m.id !== requested.id ? requested.id : undefined;
         },
       });
       res.locals.usage = out.result.usage; // for the usage tracker

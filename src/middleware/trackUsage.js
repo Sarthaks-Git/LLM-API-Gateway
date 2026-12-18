@@ -7,6 +7,7 @@
 //
 // Handlers (and the error handler) leave facts in res.locals:
 //   res.locals.model / .provider / .usage / .stream   set by the chat route
+//   res.locals.fallbackFrom                           set when a fallback model answered (M7)
 //   res.locals.errorCode                               set by errorHandler
 import { getModel } from '../providers/catalog.js';
 import { costNanoUsd } from '../lib/cost.js';
@@ -29,6 +30,7 @@ export function trackUsage(recorder) {
         requestId: req.id,
         model: modelId,
         provider: l.provider,
+        fallbackFrom: l.fallbackFrom,
         status: ok ? 'success' : 'error',
         httpStatus: res.statusCode,
         errorCode: l.errorCode ?? (res.writableFinished ? undefined : 'client_disconnected'),

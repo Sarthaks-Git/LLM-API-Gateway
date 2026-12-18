@@ -3,7 +3,7 @@
 import { Router } from 'express';
 import { adminAuth } from '../middleware/adminAuth.js';
 import { validate } from '../middleware/validate.js';
-import { idParams, listQuery, rangeQuery, usageLogsQuery } from '../schemas/common.js';
+import { idParams, listQuery, rangeQuery, usageLogsQuery, dashboardQuery } from '../schemas/common.js';
 import {
   createProjectBody,
   updateProjectBody,
@@ -17,6 +17,7 @@ import * as projects from '../services/projects.service.js';
 import * as keys from '../services/apiKeys.service.js';
 import * as providerKeys from '../services/providerKeys.service.js';
 import * as usage from '../services/usage.service.js';
+import * as dashboard from '../services/dashboard.service.js';
 import { budgetReport } from '../services/budget.service.js';
 import { AppError } from '../lib/errors.js';
 
@@ -68,6 +69,16 @@ export function adminRouter({ adminKey, budgets = null, router: providerRouter =
 
   router.post('/keys/:id/revoke', validate({ params: idParams }), async (req, res) => {
     res.json(await keys.revokeKey(req.valid.params.id));
+  });
+
+  // ---- dashboard (M8): gateway-wide analytics, optional ?projectId= ----
+
+  router.get('/dashboard/overview', validate({ query: dashboardQuery }), async (req, res) => {
+    res.json(await dashboard.overview(req.valid.query));
+  });
+
+  router.get('/dashboard/timeseries', validate({ query: dashboardQuery }), async (req, res) => {
+    res.json(await dashboard.timeseries(req.valid.query));
   });
 
   // ---- usage ----

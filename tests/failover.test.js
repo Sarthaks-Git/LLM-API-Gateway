@@ -7,6 +7,7 @@ import { createOpenAICompatibleProvider } from '../src/providers/openaiCompatibl
 import { ProviderError } from '../src/providers/errors.js';
 import { clearProviderKeyCache } from '../src/services/providerKeys.service.js';
 import { parseSSE } from '../src/lib/sse.js';
+import { UsageLog } from '../src/models/UsageLog.js';
 import { connectTestDb, clearTestDb, disconnectTestDb } from './helpers/db.js';
 
 const ADMIN = process.env.ADMIN_API_KEY;
@@ -73,6 +74,15 @@ describe('failover', () => {
     expect(res.body).toMatchObject({ model: 'mock-2', provider: 'mock-backup' });
     expect(res.headers['x-gateway-fallback-from']).toBe('mock-1');
     expect(primary.calls.chat).toBe(2); // 1 try + 1 retry, then fail over
+  });
+
+  it('records the model that answered and the one it replaced in the usage log', async () => {
+    const app = appWith({ mock: fakeProvider('mock', () => 'unavailable'), 'mock-backup': fakeProvider('mock-backup', () => null) });
+    await chat(app);
+    await new Promise((r) => setTimeout(r, 20)); // 'close' fires after the response
+    await app.locals.usageRecorder.flush();
+    const log = await UsageLog.findOne().lean();
+    expect(log).toMatchObject({ model: 'mock-2', provider: 'mock-backup', fallbackFrom: 'mock-1', status: 'success' });
   });
 
   it('does NOT fail over when the request itself is bad', async () => {

@@ -26,3 +26,21 @@ export const rangeQuery = z
 export const usageLogsQuery = listQuery.extend({
   status: z.enum(['success', 'error']).optional(),
 });
+
+// ---- dashboard (M8) ----
+
+const DAY = 24 * 60 * 60 * 1000;
+// Largest window per bucket size, so a chart never has more than ~1,500 points.
+export const BUCKET_MAX_RANGE_MS = { minute: DAY, hour: 62 * DAY, day: 366 * DAY };
+
+export const dashboardQuery = z
+  .object({
+    from: z.coerce.date().optional(),
+    to: z.coerce.date().optional(),
+    projectId: objectId.optional(),
+    bucket: z.enum(['minute', 'hour', 'day']).default('hour'),
+  })
+  .refine((q) => !q.from || !q.to || q.from < q.to, { message: '"from" must be before "to"' })
+  .refine((q) => !q.from || !q.to || q.to - q.from <= BUCKET_MAX_RANGE_MS[q.bucket], {
+    message: 'range too long for this bucket size (minute ≤ 1 day, hour ≤ 62 days, day ≤ 366 days)',
+  });
