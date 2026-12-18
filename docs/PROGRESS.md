@@ -7,7 +7,7 @@
 | M2 Provider adapters + `POST /v1/chat` | ✅ Done | 2026-12-18 | [M2](milestones/M2-providers-and-chat.md) |
 | M3 Usage + cost logging | ✅ Done | 2026-12-18 | [M3](milestones/M3-usage-and-cost.md) |
 | M4 SSE streaming | ✅ Done | 2026-12-18 | [M4](milestones/M4-sse-streaming.md) |
-| M5 Redis rate limits | ⏳ Planned | | |
+| M5 Redis rate limits | ✅ Done | 2026-12-18 | [M5](milestones/M5-rate-limiting.md) |
 | M6 Budgets | ⏳ Planned | | |
 | M7 Groq, retries, circuit breaker, failover | ⏳ Planned | | |
 | M8 Dashboard | ⏳ Planned | | |
@@ -52,3 +52,11 @@
 - `stream: true` on `/v1/chat`: OpenAI chunks + usage + `[DONE]`, JSON errors before the first byte, `event: error` after, heartbeat, disconnect handling, estimated usage when interrupted.
 - 140 tests. Live smoke with `curl -N` shows chunks then `[DONE]`.
 - **Next (M5):** Redis rate limits (requests/min and tokens/min per key) with Lua; 429 + `Retry-After`.
+
+### 2026-12-18: M5
+- Token bucket Lua script (Redis clock, debt, TTL) + `rateLimiter` service; atomicity proven with 100 concurrent requests.
+- Per-project `limits` (RPM/TPM) with server defaults; safe partial updates.
+- `rateLimit` middleware: 429 + `Retry-After` + `X-RateLimit-*`, post-response token charging, fail-open/closed.
+- Failed-auth throttling per IP; `TRUST_PROXY`.
+- 157 tests. Live smoke: limit 3/min → 200, 200, 200, 429 (Retry-After 20), 429.
+- **Next (M6):** budgets in USD per project (reserve then settle; warn / downgrade / block with 402).

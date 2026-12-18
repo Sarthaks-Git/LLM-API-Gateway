@@ -120,3 +120,20 @@ Each decision is short: **context → options → decision → consequences**. N
 ## ADR-026: Idle timeout for streams, estimated usage when interrupted
 - **Decision:** Streams abort after `PROVIDER_TIMEOUT_MS` without data (reset per chunk). If no final usage arrives, log an estimate (chars ÷ 4).
 - **Consequences:** Long answers aren't cut off; stalls are. Interrupted streams are never logged as free.
+
+## ADR-027: Token bucket in a Redis Lua script
+- **Options:** Fixed window `INCR`, sliding log (sorted sets), sliding window counter, token bucket; library (`express-rate-limit`/`rate-limiter-flexible`) vs own.
+- **Decision:** Own token bucket in Lua, `{tokens, ts}` hash per bucket, Redis `TIME`, `PEXPIRE`, loaded with `defineCommand` (EVALSHA).
+- **Consequences:** Atomic across instances, exact `Retry-After`, bounded memory. Requires Redis; ~60 lines we own and test (100-concurrent atomicity test).
+
+## ADR-028: Per-project RPM (pre-paid) + TPM (post-paid with debt)
+- **Decision:** Requests cost 1 up front; tokens are charged after the response and may push the bucket negative, blocking until refilled. Limits live on the project with server defaults.
+- **Consequences:** Accurate token accounting without reserving `max_tokens`; overshoot bounded by one request.
+
+## ADR-029: Fail open on Redis outage (configurable)
+- **Decision:** `RATE_LIMIT_FAIL_OPEN=true` by default; `false` returns 503.
+- **Consequences:** Gateway stays available during Redis incidents at the cost of a temporarily unlimited window. Budgets (M6) are evaluated separately.
+
+## ADR-030: Throttle failed API-key attempts per IP
+- **Decision:** `authfail:<ip>` bucket (`AUTH_FAIL_PER_MINUTE`); peek before auth, take on 401; `TRUST_PROXY` hops for real IPs.
+- **Consequences:** Scanners can't hammer Mongo; correct `TRUST_PROXY` is required in production (1 on Render).

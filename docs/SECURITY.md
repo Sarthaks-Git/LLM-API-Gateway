@@ -1,6 +1,6 @@
 # Security
 
-> Living document: each milestone adds the threats it introduces and how they're handled. Last update: **M4**.
+> Living document: each milestone adds the threats it introduces and how they're handled. Last update: **M5**.
 
 ## Principles
 
@@ -43,12 +43,16 @@
 | T29 | Paying for abandoned streams / leaked upstream sockets | Client disconnect aborts the provider request (generator `finally`) | `chatStream.js`, `gemini.js` | M4 |
 | T30 | Hung streams holding connections | Idle timeout per stream | `gemini.js` | M4 |
 | T31 | Internal errors leaking mid-stream | Mid-stream failures send only `{code,message,requestId}`; stacks stay in server logs | `chatStream.js` | M4 |
+| T32 | Abuse / runaway clients burning quota and money | Per-project RPM + TPM token buckets, 429 + `Retry-After` | `rateLimit.js`, `tokenBucket.lua` | M5 |
+| T33 | Race conditions letting requests past the limit | Atomic Lua script; tested with 100 concurrent requests | `tokenBucket.lua` | M5 |
+| T34 | Key scanning / brute force hammering the DB | Failed-auth throttling per IP before the DB lookup | `authKey.js` | M5 |
+| T35 | IP spoofing via `X-Forwarded-For` | Only `TRUST_PROXY` hops trusted (default 0) | `app.js`, `config.js` | M5 |
+| T36 | Redis outage taking the gateway down | Fail-fast client + fail-open option; throttling never locks users out | `rateLimit.js`, `authKey.js` | M5 |
 | T27 | Expensive report queries | Range limited to 366 days; queries use the `{projectId, createdAt}` index | `schemas/common.js`, `UsageLog.js` | M3 |
 
 ## Known gaps (planned)
 
-- Brute-force / abuse limiting (failed-auth throttling per IP): **M5**.
-- Cost abuse by a valid key (token limits, budgets): **M5/M6**.
+- Spending caps in money terms (budgets): **M6**.
 - `ENCRYPTION_KEY` rotation tooling (the `v1:` prefix makes it possible): later.
 - Admin token rotation without redeploy, and an admin audit log: considered for **M8**.
 - Security headers (helmet), CORS policy, `npm audit` in CI: **M9**.

@@ -60,7 +60,7 @@ docs/               architecture, decisions, workflows, progress, milestone guid
 |---|---|---|---|
 | GET | `/health`, `/ready` | none | Liveness / readiness |
 | POST, GET | `/admin/projects` | admin token | Create / list projects |
-| GET, PATCH | `/admin/projects/:id` | admin token | Get / update (name, description, status) |
+| GET, PATCH | `/admin/projects/:id` | admin token | Get / update (name, description, status, `limits`) |
 | POST, GET | `/admin/projects/:id/keys` | admin token | Issue (key shown once) / list keys |
 | POST | `/admin/keys/:id/revoke` | admin token | Revoke a key (idempotent) |
 | GET | `/v1/me` | project API key | Check which project and key you are |
@@ -81,7 +81,7 @@ Errors always look like `{"error":{"code","message","requestId"}}`.
 - [Security](docs/SECURITY.md): threats and mitigations
 - [Workflows](docs/WORKFLOWS.md): setup, dev loop, tests
 - [Progress](docs/PROGRESS.md): milestone log
-- Milestone guides: [M0 Skeleton](docs/milestones/M0-project-skeleton.md) · [M1 Projects + API keys](docs/milestones/M1-projects-and-api-keys.md) · [M2 Providers + chat](docs/milestones/M2-providers-and-chat.md) · [M3 Usage + cost](docs/milestones/M3-usage-and-cost.md) · [M4 SSE streaming](docs/milestones/M4-sse-streaming.md)
+- Milestone guides: [M0 Skeleton](docs/milestones/M0-project-skeleton.md) · [M1 Projects + API keys](docs/milestones/M1-projects-and-api-keys.md) · [M2 Providers + chat](docs/milestones/M2-providers-and-chat.md) · [M3 Usage + cost](docs/milestones/M3-usage-and-cost.md) · [M4 SSE streaming](docs/milestones/M4-sse-streaming.md) · [M5 Rate limiting](docs/milestones/M5-rate-limiting.md)
 
 ## Roadmap
 
@@ -90,7 +90,7 @@ Errors always look like `{"error":{"code","message","requestId"}}`.
 - [x] M2: Provider adapters (mock, Gemini) and `POST /v1/chat`
 - [x] M3: Usage and cost logging
 - [x] M4: SSE streaming
-- [ ] M5: Redis rate limiting
+- [x] M5: Redis rate limiting
 - [ ] M6: Budgets
 - [ ] M7: Groq, retries, circuit breaker, failover
 - [ ] M8: Dashboard

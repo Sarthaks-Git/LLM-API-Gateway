@@ -1,6 +1,6 @@
 # Architecture
 
-> Living document: updated at the end of every milestone. Last update: **M4**.
+> Living document: updated at the end of every milestone. Last update: **M5**.
 
 ## 1. What the system is
 
@@ -34,6 +34,7 @@ flowchart LR
 | Services | `src/services/` | Business rules: projects, API keys, authentication | M1 |
 | | | `chat.service` (route model → adapter → OpenAI format), `providerKeys.service` | M2 |
 | | | `usageRecorder` (batched write-behind), `usage.service` (aggregation reports) | M3 |
+| | | `rateLimiter` (Redis token buckets via Lua) | M5 |
 | Models | `src/models/` | Mongoose schemas + indexes: `Project`, `ApiKey` | M1 |
 | | | `ProviderCredential` (encrypted provider keys) | M2 |
 | | | `UsageLog` (one row per chat attempt, TTL retention) | M3 |
@@ -45,6 +46,7 @@ flowchart LR
 | | | `crypto` (AES-256-GCM encrypt/decrypt/mask) | M2 |
 | | | `cost` (integer nano-USD) · middleware `trackUsage` | M3 |
 | | | `sse` (parser + backpressure-aware writer) | M4 |
+| | | `lua/tokenBucket.lua` · middleware `rateLimit`, `createAuthKey` (failed-auth throttling) | M5 |
 
 ## 3. Request pipeline (order matters)
 
@@ -53,7 +55,7 @@ flowchart LR
   A[requestId] --> B[express.json 1 MB] --> C[health routes]
   C --> D["/admin: adminAuth → validate → handler"]
   D --> V["/v1: authKey → handler"]
-  V --> CH["/v1/chat: trackUsage → requireScope chat → validate → chat.service → adapter"]
+  V --> CH["/v1/chat: trackUsage → requireScope chat → rateLimit → validate → chat.service → adapter"]
   CH --> N[notFound] --> E[errorHandler]
 ```
 
@@ -64,13 +66,13 @@ Layering: **routes** (HTTP only) → **services** (business rules, throw `AppErr
 | Store | Holds | Why this store |
 |---|---|---|
 | MongoDB | projects, API keys (M1), provider credentials (M2), usage logs (M3) | Durable, queryable, aggregations for the dashboard |
-| Redis | (M5+) rate-limit counters, budget reservations, cache | In-memory, atomic, shared by all instances, TTLs |
+| Redis | rate-limit buckets (M5): `rl:req:<project>`, `rl:tok:<project>`, `rl:authfail:<ip>`; budgets (M6), cache (M10) | In-memory, atomic (Lua), shared by all instances, TTLs |
 
 ### MongoDB collections
 
 | Collection | Key fields | Indexes |
 |---|---|---|
-| `projects` | `name`, `description`, `status` (active/disabled), timestamps | `name` unique |
+| `projects` | `name`, `description`, `status` (active/disabled), `limits.{requestsPerMinute,tokensPerMinute}` (null = defaults), timestamps | `name` unique |
 | `apikeys` | `projectId`, `name`, `prefix`, `hash`, `scopes`, `expiresAt`, `revokedAt`, `lastUsedAt` | `hash` unique · `{projectId, createdAt:-1}` |
 | `providercredentials` | `provider` (gemini/groq), `ciphertext` (`v1:iv:tag:ct`), `last4` | `provider` unique |
 | `usagelogs` | `projectId`, `keyId`, `requestId`, `model`, `provider`, `status`, `httpStatus`, `errorCode`, tokens, `costNanoUsd`, `latencyMs`, `stream`, `createdAt` | `{projectId, createdAt:-1}` · TTL on `createdAt` (`USAGE_RETENTION_DAYS`) |
@@ -89,6 +91,8 @@ Layering: **routes** (HTTP only) → **services** (business rules, throw `AppErr
 - **Money:** integer nano-USD (`costNanoUsd`) everywhere; converted to `costUsd` only in responses.
 - **Usage logging:** `trackUsage` records every authenticated chat outcome on `res 'close'`; rows are batched (1 s / 100 rows) and flushed on shutdown.
 - **Streaming:** adapters expose `stream()` yielding `delta`… then one `done {finishReason, usage}`. The gateway waits for the first event before sending SSE headers (so early failures keep real status codes); later failures become `event: error` without `[DONE]`. Heartbeat `: ping` every 15 s; `X-Accel-Buffering: no`.
+- **Rate limits:** per project, token bucket in Redis (Lua, Redis clock, TTL). RPM pre-paid; TPM post-paid (charged on `res 'close'`, may go into debt). 429 + `Retry-After` + `X-RateLimit-*`. Redis down → fail open (default) or 503.
+- **Client IP:** `trust proxy = TRUST_PROXY` hops; used for failed-auth throttling.
 - **Chat format:** OpenAI Chat Completions request/response shape, plus a `provider` field and `X-Gateway-Provider` / `X-Gateway-Latency-Ms` headers.
 
 ## 6. Trust boundaries
