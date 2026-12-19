@@ -29,7 +29,7 @@ Each event is one or more `field: value` lines, followed by a **blank line**. Li
 
 | Option | Direction | Fits LLM streaming? |
 |---|---|---|
-| **SSE (ours)** | server → client only | **Yes.** It's plain HTTP (works through proxies, uses normal auth headers), the client sends one request and reads one long response. OpenAI, Gemini, Anthropic and Groq all stream with SSE. |
+| **SSE (ours)** | server → client only | **Yes.** It's plain HTTP (works through proxies, uses normal auth headers), the client sends one request and reads one long response. OpenAI, Gemini and Groq all stream with SSE. |
 | WebSockets | both ways | Overkill: a separate protocol upgrade, harder through proxies and load balancers, and we don't need client → server messages mid-answer. |
 | Long polling | client asks repeatedly | Wasteful and laggy. |
 | Chunked JSON lines (NDJSON) | server → client | Works, but there's no browser-standard client like `EventSource`. |
