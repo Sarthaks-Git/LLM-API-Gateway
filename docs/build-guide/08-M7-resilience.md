@@ -223,6 +223,8 @@ Most of it mirrors `gemini.js` (read Chapter 3 section 4.4 and Chapter 5 section
 
 Register it, plus a second mock:
 
+**`src/providers/index.js`** (changes from M6 to M7: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -5,9 +5,12 @@ import config from '../config/config.js';
  import { createMockProvider } from './mock.js';
@@ -238,6 +240,8 @@ Register it, plus a second mock:
    };
  }
 ```
+
+**`src/providers/mock.js`** (changes from M6 to M7: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -36,5 +36,5 @@ function sleep(ms, signal) {
@@ -446,6 +450,8 @@ stateDiagram-v2
 
 ## 4. Fallbacks and the provider router
 
+**`src/providers/catalog.js`** (changes from M6 to M7: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -10,17 +10,40 @@
  // re-check before relying on cost numbers. Prices marked `estimated` were not
@@ -501,6 +507,8 @@ stateDiagram-v2
 - `fallbacks`: an ordered list of models on **other providers** with similar quality and price. `gemini-2.5-flash-lite` (cheap, fast) falls back to `llama-3.1-8b-instant`, then `gpt-oss-20b` (both cheap, fast, on Groq). Groq models fall back to Gemini.
 - `mock-1` falls back to `mock-2` on the separate `mock-backup` provider, for free demos.
 - Fallbacks pointing to a **different provider** matter: falling back to another Gemini model doesn't help when Gemini itself is down.
+
+**`src/providers/errors.js`** (changes from M6 to M7: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -15,9 +15,10 @@ import { AppError } from '../lib/errors.js';
@@ -586,6 +594,8 @@ export function createProviderRouter({ providers, retries = 2, retryBaseMs = 200
 ---
 
 ## 5. The failover loop in `chat.service.js`
+
+**`src/services/chat.service.js`** (changes from M6 to M7: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -7,4 +7,5 @@ import { getModel } from '../providers/catalog.js';
@@ -738,6 +748,8 @@ export function createProviderRouter({ providers, retries = 2, retryBaseMs = 200
 
 The routes adapt:
 
+**`src/routes/v1.routes.js`** (changes from M6 to M7: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -27,5 +27,6 @@ function clientGoneSignal(res) {
  }
@@ -768,6 +780,8 @@ The routes adapt:
 
 - `v1Router` receives the `router` (provider router). Note the naming: inside, `router` is the **Express** router, so the provider router is renamed `providerRouter` on the way in.
 - `X-Gateway-Fallback-From: <requested model>` when a fallback answered. The client knows its answer came from a different model.
+
+**`src/routes/chatStream.js`** (changes from M6 to M7: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -23,9 +23,9 @@ import { openChatStream, toChunk, translateProviderError } from '../services/cha
@@ -880,6 +894,8 @@ export function createChaos({ random = Math.random } = {}) {
 - `set`, `clear`, `list`: used by the admin endpoints.
 - `random` injectable for deterministic tests.
 
+**`src/schemas/admin.schemas.js`** (changes from M6 to M7: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -64,2 +64,12 @@ export const setProviderKeyBody = z.object({
    apiKey: z.string().trim().min(10).max(500),
@@ -897,6 +913,8 @@ export function createChaos({ random = Math.random } = {}) {
 ```
 
 - `failRate` 0–1 (0.3 = 30% of calls fail), `failKind` (one of the transient kinds), `latencyMs` up to 60 s.
+
+**`src/routes/admin.routes.js`** (changes from M6 to M7: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -11,4 +11,6 @@ import {
@@ -954,6 +972,8 @@ export function createChaos({ random = Math.random } = {}) {
 
 ## 7. Wiring
 
+**`src/config/config.js`** (changes from M6 to M7: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -58,4 +58,10 @@ const envSchema = z.object({
    // budget reservation (the actual cost is settled afterwards anyway).
@@ -967,6 +987,8 @@ export function createChaos({ random = Math.random } = {}) {
  });
  
 ```
+
+**`.env.example`** (changes from M6 to M7: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -53,2 +53,11 @@ BUDGET_FAIL_OPEN=false
@@ -982,6 +1004,8 @@ export function createChaos({ random = Math.random } = {}) {
 +# NEVER enable in production.
 +CHAOS_ENABLED=false
 ```
+
+**`src/app.js`** (changes from M6 to M7: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -17,4 +17,6 @@ import { createRateLimiter } from './services/rateLimiter.js';
@@ -1494,6 +1518,8 @@ describe('/admin/chaos', () => {
 The chaos wrapper injects failures at the configured rate and adds latency; clearing restores normal behaviour; **the demo**: breaking the primary via `PUT /admin/chaos/mock` makes traffic fail over to `mock-2`; input validation; and the chaos routes **don't exist** unless enabled (404).
 
 The rate-limiter test fix mentioned in Chapter 6 was committed in this milestone. If you used the fixed version there, you already have it:
+
+**`tests/rateLimiter.test.js`** (changes from M6 to M7: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -29,8 +29,14 @@ describe('token bucket (Redis + Lua)', () => {

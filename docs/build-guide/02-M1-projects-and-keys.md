@@ -76,6 +76,8 @@ Passwords are hashed with **slow** hashes (bcrypt, argon2) because humans pick w
 
 ### 2.1 `src/config/config.js`: add `ADMIN_API_KEY`
 
+**`src/config/config.js`** (changes from M0 to M1: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -17,4 +17,8 @@ const envSchema = z.object({
    REDIS_URL: z.string().regex(/^rediss?:\/\//, 'must start with redis:// or rediss://'),
@@ -96,6 +98,8 @@ Passwords are hashed with **slow** hashes (bcrypt, argon2) because humans pick w
 
 ### 2.2 `.env.example` and `vitest.config.js`
 
+**`.env.example`** (changes from M0 to M1: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -16,2 +16,7 @@ REDIS_URL=redis://127.0.0.1:6379
  # error | warn | info | debug
@@ -108,6 +112,8 @@ Passwords are hashed with **slow** hashes (bcrypt, argon2) because humans pick w
 ```
 
 Put a real generated value in **your** `.env`, not the placeholder.
+
+**`vitest.config.js`** (changes from M0 to M1: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -4,4 +4,6 @@ export default defineConfig({
@@ -128,6 +134,8 @@ Put a real generated value in **your** `.env`, not the placeholder.
 - `fileParallelism: false`: by default Vitest runs test files **in parallel** in separate workers. From this chapter on, test files use the **same** test database and each one empties it (`dropDatabase`) at the start. Two files running at once would delete each other's data mid-test, giving random failures ("flaky tests"). Running files one after another fixes that. *Alternative:* a separate database per file (e.g. `llm_gateway_test_${workerId}`): faster, but more setup.
 - `ADMIN_API_KEY: 'test-admin-key-...'`: a fake 40-character key for tests.
 
+**`.gitignore`** (changes from M0 to M1: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -13,3 +13,2 @@ Thumbs.db
  
@@ -138,6 +146,8 @@ Put a real generated value in **your** `.env`, not the placeholder.
 (Removes the doc-build line from M0. Cosmetic.)
 
 ### 2.3 `src/lib/errors.js`: optional `details`
+
+**`src/lib/errors.js`** (changes from M0 to M1: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -7,10 +7,12 @@ export class AppError extends Error {
@@ -160,6 +170,8 @@ Put a real generated value in **your** `.env`, not the placeholder.
 - `if (details !== undefined) this.details = details;`: only set it when given, so errors without details don't carry `details: undefined`.
 
 ### 2.4 `src/middleware/errorHandler.js`: send `details`
+
+**`src/middleware/errorHandler.js`** (changes from M0 to M1: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -17,7 +17,8 @@ export function errorHandler(err, req, res, next) {
@@ -930,6 +942,8 @@ export function v1Router() {
 
 ### 9.3 `src/app.js`: mount the routers
 
+**`src/app.js`** (changes from M0 to M1: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -9,8 +9,14 @@ import { requestId } from './middleware/requestId.js';
  import { notFound, errorHandler } from './middleware/errorHandler.js';
@@ -1480,6 +1494,8 @@ describe('requireScope', () => {
 - `requireScope` is tested with a tiny app that fakes `req.auth`.
 
 Also update the config test for the new variable:
+
+**`tests/config.test.js`** (changes from M0 to M1: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -5,4 +5,5 @@ const valid = {

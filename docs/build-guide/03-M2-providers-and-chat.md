@@ -64,6 +64,8 @@ Adding a provider = writing one new adapter file. Nothing else changes. That's t
 
 ## 2. Config: encryption key and provider keys
 
+**`src/config/config.js`** (changes from M1 to M2: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -8,4 +8,7 @@ import 'dotenv/config';
  import { z } from 'zod';
@@ -96,6 +98,8 @@ Adding a provider = writing one new adapter file. Nothing else changes. That's t
 - `GEMINI_API_KEY`, `GROQ_API_KEY`: optional. The simplest setup: put your key in `.env`.
 - `PROVIDER_TIMEOUT_MS`: default 30 s, allowed 1–120 s. LLMs can take a while for long answers, but a provider that never answers must not hold the request forever.
 
+**`.env.example`** (changes from M1 to M2: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -21,2 +21,16 @@ LOG_LEVEL=info
  #   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
@@ -124,6 +128,8 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 
 Get a free Gemini key at <https://aistudio.google.com/apikey> and put it in `.env` as `GEMINI_API_KEY=...` (optional: everything works with the `mock-1` model without any key).
 
+**`vitest.config.js`** (changes from M1 to M2: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -12,4 +12,9 @@ export default defineConfig({
        REDIS_URL: 'redis://127.0.0.1:6379/1',
@@ -139,6 +145,8 @@ Get a free Gemini key at <https://aistudio.google.com/apikey> and put it in `.en
 
 - A fixed test-only encryption key (32 bytes of value `1`).
 - `GEMINI_API_KEY: ''` and `GROQ_API_KEY: ''`: if you have real keys in your shell environment, tests must **not** use them (tests would call the real API and spend money). Empty = not set, thanks to `optionalSecret`.
+
+**`tests/config.test.js`** (changes from M1 to M2: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -6,4 +6,5 @@ const valid = {
@@ -164,6 +172,8 @@ Get a free Gemini key at <https://aistudio.google.com/apikey> and put it in `.en
    it('rejects malformed values', () => {
      expect(() => loadConfig({ ...valid, PORT: 'abc' })).toThrow(/PORT/);
 ```
+
+**`src/middleware/errorHandler.js`** (changes from M1 to M2: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -32,6 +32,8 @@ export function errorHandler(err, req, res, next) {
@@ -308,6 +318,8 @@ export const ProviderCredential = mongoose.model('ProviderCredential', providerC
 
 ### 3.3 Admin schemas for provider keys
 
+**`src/schemas/admin.schemas.js`** (changes from M1 to M2: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -4,4 +4,5 @@ import { z } from 'zod';
  import { PROJECT_STATUSES } from '../models/Project.js';
@@ -416,6 +428,8 @@ export function clearProviderKeyCache() {
 - `clearProviderKeyCache()`: tests call it so a cached key from one test doesn't leak into the next.
 
 ### 3.5 Admin routes for provider keys
+
+**`src/routes/admin.routes.js`** (changes from M1 to M2: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -5,7 +5,15 @@ import { adminAuth } from '../middleware/adminAuth.js';
@@ -989,6 +1003,8 @@ export function toChatCompletion({ result, model }) {
 
 ### 5.3 `src/routes/v1.routes.js`: `/v1/models` and `/v1/chat`
 
+**`src/routes/v1.routes.js`** (changes from M1 to M2: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -1,8 +1,24 @@
  // Client-facing API. Every route needs a valid project API key.
@@ -1052,6 +1068,8 @@ export function toChatCompletion({ result, model }) {
   - Two **response headers** with gateway information: `X-Gateway-Provider` (who answered), `X-Gateway-Latency-Ms` (how long the provider took). Custom headers let clients see this without changing the standard body.
 
 ### 5.4 `src/app.js`
+
+**`src/app.js`** (changes from M1 to M2: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -14,8 +14,10 @@ import config from './config/config.js';

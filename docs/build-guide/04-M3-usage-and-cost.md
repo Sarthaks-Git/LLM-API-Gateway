@@ -89,6 +89,8 @@ export function nanoToUsd(nano) {
 
 First, the retention setting:
 
+**`src/config/config.js`** (changes from M2 to M3: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -35,4 +35,6 @@ const envSchema = z.object({
    // How long to wait for a provider before giving up (ms).
@@ -98,6 +100,8 @@ First, the retention setting:
  });
  
 ```
+
+**`.env.example`** (changes from M2 to M3: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -35,2 +35,5 @@ ENCRYPTION_KEY=replace-me-with-32-random-bytes-base64
@@ -277,6 +281,8 @@ Line by line:
 
 ### Flush on shutdown: `server.js` and `app.js`
 
+**`src/server.js`** (changes from M2 to M3: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -33,4 +33,6 @@ async function start() {
  
@@ -288,6 +294,8 @@ Line by line:
 ```
 
 - The recorder must flush **before** Mongo is disconnected, or the last second of rows is lost on every deploy. Order matters: `server.close` (finish requests) → `recorder.stop()` (write rows) → close databases. `.catch(() => {})`: a failure here must not stop the shutdown.
+
+**`src/app.js`** (changes from M2 to M3: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -15,4 +15,6 @@ import { isMongoReady } from './config/db.js';
@@ -399,6 +407,8 @@ Line by line:
 
 ### 5.2 Small changes that feed it
 
+**`src/middleware/errorHandler.js`** (changes from M2 to M3: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -39,4 +39,7 @@ export function errorHandler(err, req, res, next) {
    }
@@ -411,6 +421,8 @@ Line by line:
 ```
 
 - `res.locals.errorCode = code`: so the tracker records **why** a request failed.
+
+**`src/services/chat.service.js`** (changes from M2 to M3: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -31,6 +31,7 @@ export function toProviderRequest(model, body) {
@@ -427,6 +439,8 @@ Line by line:
 - `onResolved?.(model)`: a **callback** called as soon as the model is resolved, **before** calling the provider. If the provider call then fails, the route has already stored `model` and `provider` in `res.locals`, so the error row still says "gemini failed", not "unknown". `?.()` calls it only if it was passed.
 
 ### 5.3 The chat route
+
+**`src/routes/v1.routes.js`** (changes from M2 to M3: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -7,4 +7,8 @@ import { AppError } from '../lib/errors.js';
@@ -490,6 +504,8 @@ Line by line:
 ## 6. Usage reports
 
 ### 6.1 Query schemas: `schemas/common.js`
+
+**`src/schemas/common.js`** (changes from M2 to M3: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -12,2 +12,17 @@ export const listQuery = z.object({
@@ -625,6 +641,8 @@ export async function listUsageLogs(projectId, { limit = 50, status } = {}) {
 - `listUsageLogs`: raw rows, newest first, optional status filter. The destructuring `({ _id, projectId: p, keyId, costNanoUsd, ...rest })` pulls out the fields that need converting and keeps the rest unchanged in `rest`.
 
 ### 6.3 Admin routes
+
+**`src/routes/admin.routes.js`** (changes from M2 to M3: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -4,5 +4,5 @@ import { Router } from 'express';

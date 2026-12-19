@@ -44,6 +44,8 @@ Chart.js or Recharts would add ~100–200 KB of JavaScript and hide the drawing.
 
 To count "requests served by fallback", the usage row needs to know when failover happened.
 
+**`src/models/UsageLog.js`** (changes from M7 to M8: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -10,5 +10,6 @@ const usageLogSchema = new mongoose.Schema(
      keyId: { type: mongoose.Schema.Types.ObjectId, ref: 'ApiKey', required: true },
@@ -54,6 +56,8 @@ To count "requests served by fallback", the usage row needs to know when failove
      provider: { type: String }, // who actually served it (null if never reached)
      status: { type: String, enum: ['success', 'error'], required: true },
 ```
+
+**`src/middleware/trackUsage.js`** (changes from M7 to M8: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -8,4 +8,5 @@
@@ -70,6 +74,8 @@ To count "requests served by fallback", the usage row needs to know when failove
          httpStatus: res.statusCode,
 ```
 
+**`src/routes/v1.routes.js`** (changes from M7 to M8: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -75,7 +75,8 @@ export function v1Router({ router: providerRouter, usageRecorder, limiter, rateL
          signal,
@@ -82,6 +88,8 @@ To count "requests served by fallback", the usage row needs to know when failove
          },
        });
 ```
+
+**`src/routes/chatStream.js`** (changes from M7 to M8: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -31,7 +31,8 @@ export async function handleChatStream(req, res, { router, body, signal }) {
@@ -99,6 +107,8 @@ To count "requests served by fallback", the usage row needs to know when failove
 - `onResolved` now also receives the **requested** model; if they differ, `res.locals.fallbackFrom` is set, and `trackUsage` stores it.
 
 A test for it:
+
+**`tests/failover.test.js`** (changes from M7 to M8: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -8,4 +8,5 @@ import { ProviderError } from '../src/providers/errors.js';
@@ -128,6 +138,8 @@ A test for it:
 ## 3. The analytics API
 
 ### 3.1 Query schema
+
+**`src/schemas/common.js`** (changes from M7 to M8: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -27,2 +27,20 @@ export const usageLogsQuery = listQuery.extend({
@@ -318,6 +330,8 @@ export async function timeseries(query = {}) {
 - **Filling gaps:** if no requests happened between 3 and 4 o'clock, MongoDB returns **no** row for that bucket. A chart would then draw a line straight from 2 o'clock to 5 o'clock, hiding the gap. So we walk every bucket from `from` to `to` and insert zeros where nothing came back. `truncate(date, bucket)` computes the same bucket starts in JS (`Date.UTC(...)` for days; flooring the timestamp for minutes/hours) so the keys match.
 
 ### 3.3 Routes
+
+**`src/routes/admin.routes.js`** (changes from M7 to M8: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -4,5 +4,5 @@ import { Router } from 'express';
@@ -1089,6 +1103,8 @@ td { border-bottom: 1px solid var(--grid); padding: 6px 8px; }
 
 ## 5. Serving the dashboard from the gateway
 
+**`src/app.js`** (changes from M7 to M8: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -5,4 +5,7 @@
  // real port and no real databases. Dependencies like health checks are passed
@@ -1133,6 +1149,8 @@ td { border-bottom: 1px solid var(--grid); padding: 6px 8px; }
 - **Caching:** Vite names built assets with a **content hash** (`index-3f2a9c.js`). A new build = new file names. So these files can be cached for a year (`immutable`). But `index.html` keeps its name and must always be checked (`no-cache` = "revalidate before using"), so users get new builds immediately.
 - **Same origin:** the dashboard and the API are both on the gateway's domain, so the browser needs no CORS. And the page is static: it has no access to anything without the admin token.
 
+**`package.json`** (changes from M7 to M8: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -9,5 +9,6 @@
      "start": "node src/server.js",
@@ -1145,6 +1163,8 @@ td { border-bottom: 1px solid var(--grid); padding: 6px 8px; }
 ```
 
 - `build:dashboard`: `npm --prefix dashboard ci` (install the dashboard's exact locked dependencies) then build it. Run from the project root.
+
+**`.gitignore`** (changes from M7 to M8: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -13,2 +13,4 @@ Thumbs.db

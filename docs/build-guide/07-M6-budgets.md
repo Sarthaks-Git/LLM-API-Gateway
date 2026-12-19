@@ -58,6 +58,8 @@ sequenceDiagram
 
 ## 2. Budget settings on a project
 
+**`src/config/config.js`** (changes from M5 to M6: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -52,4 +52,10 @@ const envSchema = z.object({
    // Never set it higher than the real number: clients could then spoof their IP.
@@ -75,6 +77,8 @@ sequenceDiagram
 - `BUDGET_FAIL_OPEN` defaults to **false**, the opposite of rate limits! Money is strict: if Redis is down, we can't check budgets, so requests from projects **with a budget** are refused (503). Projects without a budget are unaffected. Compare with M5's reasoning: a different default for a different risk.
 - `BUDGET_DEFAULT_MAX_TOKENS`: if a request has no `max_tokens`, assume 1,024 output tokens for the estimate. (Real cost is settled afterwards anyway.)
 
+**`.env.example`** (changes from M5 to M6: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -48,2 +48,7 @@ AUTH_FAIL_PER_MINUTE=30
  # Number of reverse proxies in front of the app (Render: 1, local: 0).
@@ -85,6 +89,8 @@ sequenceDiagram
 +# Output tokens assumed for the budget reservation when a request has no max_tokens.
 +BUDGET_DEFAULT_MAX_TOKENS=1024
 ```
+
+**`src/models/Project.js`** (changes from M5 to M6: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -4,4 +4,9 @@ import mongoose from 'mongoose';
@@ -115,6 +121,8 @@ sequenceDiagram
 - `budget.monthlyUsd`: `null` = no budget. Months are **calendar months in UTC**, so every server agrees when a month starts regardless of its timezone.
 - `warnAtPercent`: add a warning header once this much is spent (default 80%).
 - `downgradeModel`: the cheaper model for the `downgrade` policy.
+
+**`src/schemas/admin.schemas.js`** (changes from M5 to M6: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -2,5 +2,6 @@
@@ -161,6 +169,8 @@ sequenceDiagram
 - `downgradeModel` must be a model in the catalog (`.refine` with `getModel`).
 - `.strict()`: typos are errors.
 - The comment explains one rule Zod **can't** check: "policy `downgrade` needs a `downgradeModel`" depends on what's **already stored** (a PATCH might set only the policy, when the model was set earlier). So that check lives in the service, which can read the database.
+
+**`src/services/projects.service.js`** (changes from M5 to M6: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -15,4 +15,5 @@ export function toPublicProject(p) {
@@ -235,6 +245,8 @@ sequenceDiagram
 - `createProject`: check the rule on the incoming data.
 - `updateProject`: if the PATCH sets `policy: 'downgrade'` without a model, look at the **stored** project: OK only if it already has one.
 
+**`src/middleware/authKey.js`** (changes from M5 to M6: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -9,5 +9,5 @@ import { logger } from '../lib/logger.js';
  import { getBearerToken } from '../lib/bearer.js';
@@ -254,6 +266,8 @@ sequenceDiagram
 - `budget: publicBudget(project)` on `req.auth`: the middleware gets the settings without another database read.
 
 Update the projects test for the new `budget` field:
+
+**`tests/admin.projects.test.js`** (changes from M5 to M6: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -22,9 +22,10 @@ describe('/admin/projects', () => {
@@ -606,6 +620,8 @@ export function enforceBudget(budgets, { failOpen, defaultMaxTokens }) {
 
 ## 6. Wiring
 
+**`src/app.js`** (changes from M5 to M6: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -15,4 +15,5 @@ import { isMongoReady } from './config/db.js';
  import { isRedisReady, getRedis } from './config/redis.js';
@@ -635,6 +651,8 @@ export function enforceBudget(budgets, { failOpen, defaultMaxTokens }) {
  
    app.use(notFound);
 ```
+
+**`src/routes/v1.routes.js`** (changes from M5 to M6: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -3,4 +3,5 @@ import { Router } from 'express';
@@ -678,6 +696,8 @@ export function enforceBudget(budgets, { failOpen, defaultMaxTokens }) {
 
 - `enforceBudget` goes **after** `validate` (it needs the validated body to estimate) and **after** `rateLimit` (a rate-limited request shouldn't reserve money).
 - `GET /v1/budget`: the client's own budget report (project id from `req.auth`, as always).
+
+**`src/routes/admin.routes.js`** (changes from M5 to M6: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -16,7 +16,8 @@ import * as keys from '../services/apiKeys.service.js';

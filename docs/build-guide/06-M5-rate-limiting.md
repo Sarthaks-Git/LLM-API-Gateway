@@ -59,6 +59,8 @@ sequenceDiagram
 
 ## 2. Config and per-project limits
 
+**`src/config/config.js`** (changes from M4 to M5: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -8,4 +8,7 @@ import 'dotenv/config';
  import { z } from 'zod';
@@ -93,6 +95,8 @@ sequenceDiagram
 - `AUTH_FAIL_PER_MINUTE`: wrong-key attempts allowed per IP (section 6).
 - `TRUST_PROXY`: the number of proxies in front of us. Explained in section 7.
 
+**`.env.example`** (changes from M4 to M5: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -38,2 +38,12 @@ PROVIDER_TIMEOUT_MS=30000
  # Usage logs older than this many days are deleted automatically.
@@ -109,6 +113,8 @@ sequenceDiagram
 +TRUST_PROXY=0
 ```
 
+**`src/models/Project.js`** (changes from M4 to M5: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -13,4 +13,9 @@ const projectSchema = new mongoose.Schema(
      // Disabling a project instantly blocks ALL its keys without revoking them one by one.
@@ -123,6 +129,8 @@ sequenceDiagram
 ```
 
 - `limits.requestsPerMinute` / `tokensPerMinute`: `default: null` = "use the server defaults". Storing `null` instead of copying `60` into every project means changing `DEFAULT_RPM` later affects all projects that never set their own.
+
+**`src/schemas/admin.schemas.js`** (changes from M4 to M5: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -8,7 +8,16 @@ import { KEYED_PROVIDERS } from '../models/ProviderCredential.js';
@@ -152,6 +160,8 @@ sequenceDiagram
 
 - `.nullable().optional()`: the field may be missing (don't change it), a number (set it), or `null` (reset to default).
 - `.strict()`: here we **reject** unknown fields instead of stripping them. An admin typing `{ "rpm": 10 }` should get a 400, not a silent "OK" that changed nothing.
+
+**`src/services/projects.service.js`** (changes from M4 to M5: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -3,4 +3,5 @@
@@ -448,6 +458,8 @@ export function rateLimit(limiter, { failOpen }) {
 
 ## 6. Throttling failed API-key attempts
 
+**`src/middleware/authKey.js`** (changes from M4 to M5: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -6,8 +6,49 @@
  // 403 = "I know who you are, but you can't do this": the key lacks a scope.
@@ -532,6 +544,8 @@ export function rateLimit(limiter, { failOpen }) {
 
 ## 7. Wiring
 
+**`src/app.js`** (changes from M4 to M5: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -13,5 +13,6 @@ import { v1Router } from './routes/v1.routes.js';
  import config from './config/config.js';
@@ -568,6 +582,8 @@ export function rateLimit(limiter, { failOpen }) {
 - `rateLimitOptions`: fail-open and the auth-fail limit; tests also pass a `prefix`.
 - **`app.set('trust proxy', trustProxy)`**: when deployed on Render, requests arrive through Render's proxy, so the TCP connection comes from the **proxy's** IP. The real client IP is in the `X-Forwarded-For` header, which the proxy adds. `trust proxy = 1` tells Express "trust exactly one proxy hop", so `req.ip` becomes the real client's IP. **Never set it higher than the real number of proxies:** a client could send its own fake `X-Forwarded-For` and pick any IP, escaping the per-IP throttle. Locally there's no proxy, so `0`.
 - `const limiter = redis ? createRateLimiter(...) : null`.
+
+**`src/routes/v1.routes.js`** (changes from M4 to M5: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -1,5 +1,6 @@
@@ -919,6 +935,8 @@ The full HTTP flow with real Redis:
 - **Failed-auth throttling:** after N wrong keys from one IP → 429 **even with a valid key** (the IP is throttled before the database is checked); successful requests don't count.
 
 Update the projects test for the new `limits` field:
+
+**`tests/admin.projects.test.js`** (changes from M4 to M5: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -22,7 +22,27 @@ describe('/admin/projects', () => {

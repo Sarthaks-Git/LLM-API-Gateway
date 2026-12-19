@@ -31,6 +31,8 @@ flowchart LR
 npm install helmet cors
 ```
 
+**`package.json`** (changes from M8 to M9: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -15,10 +15,18 @@
      "node": ">=20"
@@ -56,6 +58,8 @@ npm install helmet cors
 
 ### 2.1 Config
 
+**`src/config/config.js`** (changes from M8 to M9: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -64,4 +64,15 @@ const envSchema = z.object({
    // Chaos switch (/admin/chaos) for demos and load tests. NEVER true in production.
@@ -80,6 +84,8 @@ npm install helmet cors
 - `CORS_ORIGINS`: a comma-separated string → `.transform(...)` splits, trims, removes empties → `.pipe(z.array(z.url({ protocol: /^https?$/ })))` validates **each** entry as an http(s) URL. `.pipe` hands the transformed value to a second schema. Empty (the default) → `[]` → no CORS at all.
 - `AUTH_CACHE_TTL_MS`: section 3.1.
 
+**`.env.example`** (changes from M8 to M9: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -62,2 +62,11 @@ BREAKER_COOLDOWN_MS=30000
  # NEVER enable in production.
@@ -96,6 +102,8 @@ npm install helmet cors
 ```
 
 ### 2.2 `app.js`: helmet and CORS
+
+**`src/app.js`** (changes from M8 to M9: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -9,4 +9,6 @@ import path from 'node:path';
@@ -270,6 +278,8 @@ export function invalidateAuthCache() {
 - **Only successful lookups are cached.** Caching "this key is invalid" would let an attacker fill memory by sending millions of random keys.
 - **The trade-off (in the comment):** freshness. A revoke on **this** instance clears its cache immediately. **Another** instance may keep accepting a revoked key until its entry expires: at most `AUTH_CACHE_TTL_MS` (10 s). That's the deliberate cost. (*Alternatives:* Redis pub/sub to broadcast invalidations to all instances; caching in Redis instead of memory, which is shared but costs a network round-trip; or no cache.)
 
+**`src/services/apiKeys.service.js`** (changes from M8 to M9: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -6,4 +6,5 @@ import { generateApiKey, hashApiKey, looksLikeApiKey } from '../lib/apiKeys.js';
  import { getProjectOrThrow } from './projects.service.js';
@@ -331,6 +341,8 @@ export function invalidateAuthCache() {
 - `isCachedKey(plaintext)`: "was this key valid moments ago?". Used by `authKey` below.
 - `touchLastUsed` now also updates the **cached object's** `lastUsedAt`. Before the cache, each request had a fresh object from Mongo. Now the same object is reused, and without this line, a stale `lastUsedAt` would trigger a database write on **every** request.
 
+**`src/services/projects.service.js`** (changes from M8 to M9: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -4,4 +4,5 @@ import { Project } from '../models/Project.js';
  import { AppError } from '../lib/errors.js';
@@ -347,6 +359,8 @@ export function invalidateAuthCache() {
 ```
 
 - Changing a project's status, limits or budget clears the cache, so the change applies to the very next request.
+
+**`src/middleware/authKey.js`** (changes from M8 to M9: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -8,5 +8,5 @@ import { AppError } from '../lib/errors.js';
@@ -370,6 +384,8 @@ export function invalidateAuthCache() {
 
 - The failed-attempt throttle costs a Redis round-trip per request. It exists to protect **the database** from key-guessing. A cache hit doesn't touch the database, so for a cached (recently valid) key we skip it.
 
+**`vitest.config.js`** (changes from M8 to M9: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -17,4 +17,7 @@ export default defineConfig({
        GEMINI_API_KEY: '',
@@ -389,6 +405,8 @@ export function invalidateAuthCache() {
 
 **Fix:** `lean: true` skips the hydration (0.1 ms instead of 20–70 ms). Since Mongoose no longer casts types, the rows must already have the exact stored types.
 
+**`src/services/usageRecorder.js`** (changes from M8 to M9: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -47,5 +47,9 @@ export function createUsageRecorder({ model, flushIntervalMs = 1000, maxBatch =
        try {
@@ -402,6 +420,8 @@ export function invalidateAuthCache() {
        } catch (err) {
          // Put the batch back (at the front) to retry on the next tick, within the cap.
 ```
+
+**`src/middleware/trackUsage.js`** (changes from M8 to M9: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -10,4 +10,5 @@
@@ -442,6 +462,8 @@ export function invalidateAuthCache() {
 
 - `new mongoose.Types.ObjectId(req.auth.projectId)`: real ObjectIds, not strings. (A string would be stored as a string, and every `$match` by ObjectId in the reports would silently miss it.)
 - `withoutUndefined(row)`: Mongoose used to drop `undefined` fields; the raw driver would store them as `null`. This removes them first.
+
+**`tests/usageRecorder.test.js`** (changes from M8 to M9: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -15,5 +15,5 @@ describe('usage recorder (write-behind)', () => {
@@ -557,6 +579,8 @@ load
 - `node_modules` excluded: they're installed fresh inside the image (your Windows `node_modules` could even contain Windows-specific binaries).
 - `tests`, `docs`, `load`, `.git`: not needed at runtime, and smaller context = faster builds.
 
+**`docker-compose.yml`** (changes from M8 to M9: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -1,6 +1,34 @@
 -# Local infrastructure: `docker compose up -d` starts MongoDB and Redis.
@@ -606,6 +630,8 @@ load
 - `restart: unless-stopped`: restart if it crashes.
 - **`read_only: true`:** the container's filesystem is read-only. The app never writes files, so if an attacker got code execution they couldn't drop files either.
 - `no-new-privileges`: processes can't gain more privileges (e.g. via setuid binaries).
+
+**`.gitignore`** (changes from M8 to M9: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -15,2 +15,5 @@ Thumbs.db

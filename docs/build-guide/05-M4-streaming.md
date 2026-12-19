@@ -198,6 +198,8 @@ Errors are thrown as `ProviderError`, either before the first event or mid-strea
 
 ### 3.1 `src/providers/mock.js`
 
+**`src/providers/mock.js`** (changes from M3 to M4: `+` lines added, `-` lines removed)
+
 ```diff
 @@ -8,4 +8,9 @@
  //     usage:   { promptTokens, completionTokens }
@@ -292,6 +294,8 @@ Errors are thrown as `ProviderError`, either before the first event or mid-strea
   - `if (signal?.aborted) throw ...`: stop if the client left.
 
 ### 3.2 `src/providers/gemini.js`
+
+**`src/providers/gemini.js`** (changes from M3 to M4: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -8,4 +8,5 @@
@@ -448,6 +452,8 @@ The new `stream()` method:
 ---
 
 ## 4. The chat service: `openChatStream`
+
+**`src/services/chat.service.js`** (changes from M3 to M4: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -31,4 +31,22 @@ export function toProviderRequest(model, body) {
@@ -683,6 +689,8 @@ The header comment shows exactly what the client receives, including the mid-str
 ---
 
 ## 6. The route
+
+**`src/routes/v1.routes.js`** (changes from M3 to M4: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -4,8 +4,8 @@ import { authKey, requireScope } from '../middleware/authKey.js';
@@ -1052,6 +1060,8 @@ describe('POST /v1/chat with stream: true', () => {
 - **client disconnect:** the test aborts its own fetch after the first chunks; the server stops and logs an error row with `client_disconnected`.
 
 The old "streaming not supported" test is removed from `chat.test.js`:
+
+**`tests/chat.test.js`** (changes from M3 to M4: `+` lines added, `-` lines removed)
 
 ```diff
 @@ -100,10 +100,4 @@ describe('POST /v1/chat', () => {
