@@ -112,6 +112,7 @@ Errors always look like `{"error":{"code","message","requestId"}}`.
 - [Load testing](docs/LOAD-TESTING.md): method, results, what profiling found
 - [Deploy](docs/DEPLOY.md): Render + Atlas + Upstash, step by step
 - [Progress](docs/PROGRESS.md): milestone log
+- [Build guide](docs/build-guide/README.md): rebuild the whole project from an empty folder, file by file, with every line explained and the alternatives
 - Milestone guides: [M0 Skeleton](docs/milestones/M0-project-skeleton.md) · [M1 Projects + API keys](docs/milestones/M1-projects-and-api-keys.md) · [M2 Providers + chat](docs/milestones/M2-providers-and-chat.md) · [M3 Usage + cost](docs/milestones/M3-usage-and-cost.md) · [M4 SSE streaming](docs/milestones/M4-sse-streaming.md) · [M5 Rate limiting](docs/milestones/M5-rate-limiting.md) · [M6 Budgets](docs/milestones/M6-budgets.md) · [M7 Resilience](docs/milestones/M7-resilience.md) · [M8 Dashboard](docs/milestones/M8-dashboard.md) · [M9 Production](docs/milestones/M9-production.md)
 
 ## Roadmap
